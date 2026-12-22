@@ -74,7 +74,10 @@
 import * as THREE from './three.module.min.js';
 
 // ---------- ayarlar ----------
-const ARENA = 2600, N_AST = 3600, N_BOTS = 32, START_MASS = 12;
+const N_AST = 3600, N_BOTS = 28, START_MASS = 12;
+// Sınırsız evren: gezegenler ve asteroitler yalnızca oyuncunun çevresindeki etkin bölgede tutulur,
+// bölgenin dışına düşenler oyuncunun ölçeğine göre yeniden doğar.
+const WORLD = { c:{x:0,z:0}, mass:600, r:10, AR:2600 };
 const STAGES = [
   { name:'Göktaşı',         min:0 },
   { name:'Cüce Gezegen',    min:40 },
@@ -113,7 +116,7 @@ try { renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreferenc
 catch(e){ const el=document.getElementById('err'); el.style.display='block'; el.textContent='WebGL başlatılamadı: '+e.message; throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio||1, 2));
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(62, 1, .4, 40000);
+const camera = new THREE.PerspectiveCamera(62, 1, .4, 200000);
 function resize(){ renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
@@ -164,7 +167,7 @@ function glowTex(stops){
 }
 const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex([[0,'#fff'],[.06,'#fff6d8'],[.14,'#ffd9905c'],[.4,'#ff9a4018'],[1,'#0000']]),
   blending:THREE.AdditiveBlending, depthWrite:false, depthTest:false, fog:false }));
-sun.scale.setScalar(8700); sun.renderOrder=-10; scene.add(sun);
+sun.scale.setScalar(40000); sun.renderOrder=-10; scene.add(sun);
 
 scene.add(new THREE.AmbientLight(0x6a7cb0, .5));
 const dl = new THREE.DirectionalLight(0xfff0dc, 2.6); dl.position.copy(LIGHT); scene.add(dl);
@@ -316,13 +319,18 @@ function applyType(e){
   if(grew) e.flash = 1;
   return grew;
 }
-function spawn(e, mass, far){
-  let x,z,ok,tries=0;
-  do{ const ang=rand(0,Math.PI*2), d=Math.sqrt(Math.random())*ARENA*.9; x=Math.cos(ang)*d; z=Math.sin(ang)*d; ok=true;
-    for(const o of ents){ if(o===e||!o.alive) continue; const dd=Math.hypot(o.pos.x-x,o.pos.z-z);
-      if(dd < o.r*5+radiusOf(mass)*5+(far&&o.isPlayer?120:25)){ ok=false; break; } }
+function botMass(){
+  const k=Math.random();
+  const f = k<.5 ? Math.exp(rand(-2.5,-.4)) : k<.72 ? Math.exp(rand(-.3,.5)) : Math.exp(rand(3.5,7)); // av, dengi, uzak dev
+  return Math.max(5, Math.min(WORLD.mass*f, Math.max(2e6, WORLD.mass*4)));
+}
+function spawn(e, mass, atCenter){
+  let x=WORLD.c.x, z=WORLD.c.z, ok, tries=0; const r=radiusOf(mass);
+  if(!atCenter) do{ const ang=rand(0,Math.PI*2), d=WORLD.AR*rand(.3,1); x=WORLD.c.x+Math.cos(ang)*d; z=WORLD.c.z+Math.sin(ang)*d;
+    ok = d > r*4+WORLD.r*30+250;
+    if(ok) for(const o of ents){ if(o===e||!o.alive) continue; if(Math.hypot(o.pos.x-x,o.pos.z-z) < o.r*4+r*4+40){ ok=false; break; } }
   }while(!ok && ++tries<40);
-  e.pos.set(x,0,z); e.a=rand(0,Math.PI*2); e.targetA=e.a; e.mass=mass; e.r=radiusOf(mass); e.alive=true; e.boosting=false; e.debris=0;
+  e.pos.set(x,0,z); e.a=rand(0,Math.PI*2); e.targetA=e.a; e.mass=mass; e.r=radiusOf(mass); e.alive=true; e.boosting=false; e.debris=0; e.shield=0;
   e.type=-1; applyType(e); e.flash=0; e.group.visible=true;
 }
 
@@ -337,7 +345,6 @@ const astGeo = new THREE.IcosahedronGeometry(1, 3);
 const astMesh = new THREE.InstancedMesh(astGeo, new THREE.MeshStandardMaterial({ flatShading:true, roughness:.95, metalness:.05 }), N_AST);
 astMesh.frustumCulled = false; scene.add(astMesh);
 const ast = []; const freeAst = [];
-const clusters = Array.from({length:110},()=>{ const a=rand(0,6.283), d=Math.sqrt(Math.random())*ARENA*.92; return [Math.cos(a)*d, Math.sin(a)*d, rand(25,220)]; });
 const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _v = new THREE.Vector3();
 function astColor(i){
   const k=Math.random();
@@ -351,16 +358,17 @@ function placeAst(a, x, z, mass){
   a.x=x; a.z=z; a.y=rand(-.3,.3); a.mass=mass; a.r=.62*radiusOf(mass); a.alive=true;
   a.vx=0; a.vz=0;
 }
-function respawnAst(a){
+function respawnAst(a, noFeed){
   let x,z;
   // yarısı bir gezegenin çevresinde ve onun boyutuna göre doğar: her ölçekte yiyecek bulunur
-  if(ents.length && Math.random()<.5){ const e = (ents[0].alive && Math.random()<.5) ? ents[0] : ents[Math.random()*ents.length|0];
-    if(e && e.alive){ const an=rand(0,6.283), d=e.r*rand(7,45)+10; x=e.pos.x+Math.cos(an)*d; z=e.pos.z+Math.sin(an)*d;
-      const l=Math.hypot(x,z); if(l<ARENA*.98){ placeAst(a,x,z,Math.max(1,e.mass*Math.exp(rand(-6.5,-2.8)))); return; } } }
-  if(Math.random()<.72){ const c=clusters[Math.random()*clusters.length|0]; const g=()=> (Math.random()+Math.random()+Math.random()-1.5)*c[2]; x=c[0]+g(); z=c[1]+g(); }
-  else { const an=rand(0,6.283), d=Math.sqrt(Math.random())*ARENA*.97; x=Math.cos(an)*d; z=Math.sin(an)*d; }
-  const l=Math.hypot(x,z); if(l>ARENA*.98){ x*=ARENA*.98/l; z*=ARENA*.98/l; }
-  placeAst(a, x, z, Math.exp(Math.pow(Math.random(),2.4)*8.3));
+  if(!noFeed && ents.length && Math.random()<.5){ const e = (ents[0].alive && Math.random()<.5) ? ents[0] : ents[Math.random()*ents.length|0];
+    if(e && e.alive){ const an=rand(0,6.283), d=e.r*rand(7,45)+10;
+      placeAst(a, e.pos.x+Math.cos(an)*d, e.pos.z+Math.sin(an)*d, Math.max(1,e.mass*Math.exp(rand(-6.5,-2.8)))); return; } }
+  const b = Math.random()<.6 ? ast[Math.random()*ast.length|0] : null; // kümelenme: başka bir kayanın yanına
+  if(b && b!==a && b.alive && Math.hypot(b.x-WORLD.c.x,b.z-WORLD.c.z)<WORLD.AR){
+    const sp=rand(25,160)*(1+WORLD.r*.05), g=()=>(Math.random()+Math.random()+Math.random()-1.5)*sp; x=b.x+g(); z=b.z+g(); }
+  else { const an=rand(0,6.283), d=Math.sqrt(Math.random())*WORLD.AR; x=WORLD.c.x+Math.cos(an)*d; z=WORLD.c.z+Math.sin(an)*d; }
+  placeAst(a, x, z, Math.random()<.5 ? Math.exp(Math.pow(Math.random(),2.4)*8.3) : Math.max(1, WORLD.mass*Math.exp(rand(-7,-2.5))));
 }
 for(let i=0;i<N_AST;i++){
   const a={ i, rx:rand(0,6.283), ry:rand(0,6.283), rz:rand(0,6.283), sp:rand(-.6,.6), sx:rand(.75,1.25), sy:rand(.7,1.1), sz:rand(.75,1.25) };
@@ -384,18 +392,12 @@ const dustMat = new THREE.ShaderMaterial({ transparent:true, depthWrite:false, b
   fragmentShader:`varying float vA;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(.7,.82,1.)*smoothstep(.5,.0,d)*vA*.75,1.);}` });
 const dust = new THREE.Points(dustGeo, dustMat); dust.frustumCulled=false; scene.add(dust);
 
-const wall = new THREE.Mesh(new THREE.CylinderGeometry(ARENA+2,ARENA+2,900,200,1,true), new THREE.ShaderMaterial({
-  side:THREE.DoubleSide, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, uniforms:{uTime},
-  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec2 vUv;uniform float uTime;void main(){float y=abs(vUv.y-.5)*2.;
-    float g=smoothstep(.97,1.,abs(sin(vUv.x*1600.+uTime*.3)))+smoothstep(.95,1.,abs(sin(vUv.y*24.)));
-    float a=(1.-y)*(1.-y)*(.03+.12*g);gl_FragColor=vec4(vec3(.25,.7,1.)*a,1.);}` }));
-scene.add(wall);
+
 
 // ---------- oyuncu + botlar ----------
 const player = makeEntity('Sen', true);
 const names = BOT_NAMES.slice().sort(()=>Math.random()-.5);
-for(let i=0;i<N_BOTS;i++){ const b=makeEntity(names[i%names.length], false); spawn(b, START_MASS*Math.exp(rand(0,7.6)), false); }
+for(let i=0;i<N_BOTS;i++){ const b=makeEntity(names[i%names.length], false); spawn(b, botMass(), false); }
 
 // ---------- girdi ----------
 let steer = 0, keyL=false, keyR=false, mouseBoost=false, keyBoost=false, btnBoost=false, pointerSteer=0;
@@ -429,13 +431,17 @@ const $ = id=>document.getElementById(id);
 let toastT=0;
 function toast(msg, col='#fff'){ const t=$('toast'); t.textContent=msg; t.style.color=col; t.style.opacity=1; toastT=2.2; }
 let state='menu', best=0, eaten=0, killer='';
+function menuFocus(){ return (ents[1]&&ents[1].alive) ? ents[1] : (ents.find(e=>!e.isPlayer&&e.alive)||ents[1]); }
 function startGame(){
   if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
   player.name = $('name').value.trim() || 'Sen';
-  spawn(player, START_MASS, false); best=START_MASS; eaten=0;
-  { let n=0; for(const a of ast){ if(n>=140) break; if(Math.hypot(a.x-player.pos.x,a.z-player.pos.z)<400) continue;
-      const an=rand(0,6.283), d=rand(6,130); placeAst(a, player.pos.x+Math.cos(an)*d, player.pos.z+Math.sin(an)*d, Math.exp(Math.pow(Math.random(),2)*2.2));
-      if(!a.alive){} n++; } }
+  const f0=menuFocus(); WORLD.c.x=f0.pos.x; WORLD.c.z=f0.pos.z; WORLD.mass=START_MASS; WORLD.r=radiusOf(START_MASS); WORLD.AR=1800+WORLD.r*80;
+  for(const b of ents) if(!b.isPlayer){ b.alive=false; }
+  spawn(player, START_MASS, true); player.shield=10; best=START_MASS; eaten=0;
+  for(const b of ents) if(!b.isPlayer) spawn(b, botMass(), false);
+  freeAst.length=0; for(const a of ast) respawnAst(a, true);
+  for(let n=0;n<110;n++){ const a=ast[n], an=rand(0,6.283), d=rand(6,140); placeAst(a, player.pos.x+Math.cos(an)*d, player.pos.z+Math.sin(an)*d, Math.exp(Math.pow(Math.random(),2)*2.2)); }
+  toast('10 sn koruma kalkanı', '#9fe8ff');
   camYaw = player.a; state='play';
   $('menu').style.display='none'; $('dead').style.display='none';
   if(isTouch) boostBtn.style.display='block';
@@ -459,11 +465,10 @@ function botThink(b){
   for(const o of ents){ if(o===b||!o.alive) continue;
     const d=Math.hypot(o.pos.x-b.pos.x,o.pos.z-b.pos.z);
     if(o.r>b.r*1.12){ const dd=d-o.r; if(dd<b.r*6+28 && dd<td){ td=dd; threat=o; } }
-    else if(b.r>o.r*1.12 && o.r>b.r*.12){ if(d<b.r*9+50 && d<pd){ pd=d; prey=o; } } }
+    else if(b.r>o.r*1.12 && o.r>b.r*.3){ if(d<b.r*9+50 && d<pd){ pd=d; prey=o; } } }
   b.boosting=false;
   const dc=Math.hypot(b.pos.x,b.pos.z);
   if(threat){ b.targetA=Math.atan2(b.pos.x-threat.pos.x,b.pos.z-threat.pos.z);
-    if(dc>ARENA*.85) b.targetA += wrapA(Math.atan2(-b.pos.x,-b.pos.z)-b.targetA)*.6;
     b.boosting = b.mass>30 && td<b.r*3+8; }
   else if(prey){ b.targetA=Math.atan2(prey.pos.x-b.pos.x,prey.pos.z-b.pos.z); b.boosting = b.mass>60 && pd<b.r*5 && Math.random()<.4; }
   else { let bestS=1e9, t=null;
@@ -472,22 +477,24 @@ function botThink(b){
       const fx=Math.sin(b.a), fz=Math.cos(b.a); const s=Math.sqrt(d2)*(1.6-.6*(dx*fx+dz*fz)/(Math.sqrt(d2)+.01))/Math.pow(a.mass,.35);
       if(s<bestS){ bestS=s; t=a; } }
     if(t) b.targetA=Math.atan2(t.x-b.pos.x,t.z-b.pos.z); }
-  if(dc>ARENA*.95) b.targetA=Math.atan2(-b.pos.x,-b.pos.z);
 }
 function moveEntity(e, dt){
   if(e.boosting && e.mass<=START_MASS*1.25) e.boosting=false;
   const sp=speedOf(e.r)*(e.boosting?1.9:1);
   const fx=Math.sin(e.a), fz=Math.cos(e.a);
   e.pos.x+=fx*sp*dt; e.pos.z+=fz*sp*dt;
-  const d=Math.hypot(e.pos.x,e.pos.z), lim=ARENA-e.r;
-  if(d>lim){ e.pos.x*=lim/d; e.pos.z*=lim/d; }
   if(e.boosting){ const loss=Math.max(1.2,e.mass*.035)*dt; e.mass-=loss; e.debris+=loss*.8;
     const chunk=Math.max(1,e.mass*.012);
     if(e.debris>=chunk){ dropDebris(e.pos.x-fx*(e.r+1), e.pos.z-fz*(e.r+1), e.debris, -fx*4+rand(-2,2), -fz*4+rand(-2,2)); e.debris=0; } }
 }
 function step(dt){
+  // etkin bölge oyuncuyu izler
+  if(state==='play'){ WORLD.c.x=player.pos.x; WORLD.c.z=player.pos.z; WORLD.mass=player.mass; WORLD.r=player.r; }
+  else if(state==='menu'){ const f=menuFocus(); WORLD.c.x=f.pos.x; WORLD.c.z=f.pos.z; }
+  WORLD.AR=1800+WORLD.r*80;
   // oyuncu
   if(player.alive){
+    if(player.shield>0){ player.shield-=dt; if(player.shield<=0) toast('Koruma kalktı', '#ffb37a'); }
     steer = (keyL||keyR) ? ((keyR?1:0)-(keyL?1:0)) : pointerSteer;
     player.a -= steer*2.3*dt;
     player.boosting = mouseBoost||keyBoost||btnBoost;
@@ -495,7 +502,8 @@ function step(dt){
   }
   // botlar
   for(const b of ents){ if(b.isPlayer) continue;
-    if(!b.alive){ b.respawn-=dt; if(b.respawn<=0) spawn(b, START_MASS*rand(1,5), true); continue; }
+    if(!b.alive){ b.respawn-=dt; if(b.respawn<=0) spawn(b, botMass(), false); continue; }
+    if(Math.hypot(b.pos.x-WORLD.c.x,b.pos.z-WORLD.c.z) > WORLD.AR*1.35+b.r*6){ spawn(b, botMass(), false); continue; }
     b.think-=dt; if(b.think<=0){ b.think=rand(.25,.5); botThink(b); }
     const diff=wrapA(b.targetA-b.a), mx=2.0*dt; b.a+=Math.max(-mx,Math.min(mx,diff));
     moveEntity(b, dt);
@@ -503,7 +511,8 @@ function step(dt){
   // asteroitler: çekim + yeme
   for(let i=0;i<N_AST;i++){ const a=ast[i]; if(!a.alive) continue;
     if(a.vx||a.vz){ a.x+=a.vx*dt; a.z+=a.vz*dt; const k=Math.exp(-2*dt); a.vx*=k; a.vz*=k; if(Math.abs(a.vx)+Math.abs(a.vz)<.05){a.vx=0;a.vz=0;}
-      const l=Math.hypot(a.x,a.z); if(l>ARENA){ a.x*=ARENA/l; a.z*=ARENA/l; } }
+ }
+    { const cx=a.x-WORLD.c.x, cz=a.z-WORLD.c.z, lim=WORLD.AR*1.2; if(cx*cx+cz*cz>lim*lim){ respawnAst(a); continue; } }
     for(let j=0;j<ents.length;j++){ const e=ents[j]; if(!e.alive) continue;
       const dx=e.pos.x-a.x, dz=e.pos.z-a.z; const reach=e.r*(e.type===7?6:e.type===6?4:2.6)+3;
       if(dx>reach||dx<-reach||dz>reach||dz<-reach) continue;
@@ -523,8 +532,9 @@ function step(dt){
       const d=Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z);
       const big=a.r>=b.r?a:b, small=big===a?b:a;
       // dev gezegenlerin çekimi: küçükler yaklaşırsa içeri sürüklenir
+      if(small.shield>0) continue;
       if(big.r>small.r*1.5 && d<big.r*2.6 && d>.01){
-        const k=(1-Math.max(0,d-big.r)/(big.r*1.6))*speedOf(small.r)*.6*dt/d;
+        const k=(1-Math.max(0,d-big.r)/(big.r*1.6))*speedOf(small.r)*.4*dt/d;
         small.pos.x+=(big.pos.x-small.pos.x)*k; small.pos.z+=(big.pos.z-small.pos.z)*k; }
       if(d>a.r+b.r) continue;
       if(big.r>small.r*1.12){ if(d<big.r-small.r*.25) eatPlanet(big,small); }
@@ -548,7 +558,7 @@ function updateScene(dt, t){
   uTime.value=t;
   for(const e of ents){ if(!e.alive) continue;
     e.group.position.copy(e.pos); e.group.scale.setScalar(e.r);
-    e.body.rotation.y += e.spin*dt; e.mat.uniforms.uFlash.value=e.flash; e.ringMat.uniforms.uRad.value=e.r;
+    e.body.rotation.y += e.spin*dt; e.mat.uniforms.uFlash.value=Math.max(e.flash, e.shield>0 ? .14+.1*Math.sin(t*7) : 0); e.ringMat.uniforms.uRad.value=e.r;
     if(e.type===7) e.ring.rotation.z += dt*.8;
   }
   for(let i=0;i<N_AST;i++){ const a=ast[i];
@@ -559,7 +569,7 @@ function updateScene(dt, t){
 
   // kamera: gezegenin arkasından takip
   let focus=player;
-  if(state!=='play'){ focus = state==='dead' ? (ents.find(e=>e.alive&&e.name===killer)||player) : ents.reduce((m,e)=>(!e.isPlayer&&e.alive&&e.mass>m.mass)?e:m, ents[1]); }
+  if(state!=='play'){ focus = state==='dead' ? (ents.find(e=>e.alive&&e.name===killer)||player) : menuFocus(); }
   if(state==='play'){ camYaw += wrapA(player.a-camYaw)*Math.min(1,dt*3.5); }
   else { menuT+=dt; camYaw += dt*.12; }
   camR += (focus.r-camR)*Math.min(1,dt*2.5);
@@ -571,7 +581,7 @@ function updateScene(dt, t){
   camera.near=Math.max(.3,camR*.15); camera.updateProjectionMatrix();
   camera.lookAt(lookAt);
   camera.rotateZ(state==='play' ? -steer*.06 : 0);
-  sun.position.copy(camera.position).addScaledVector(LIGHT, 20000);
+  sun.position.copy(camera.position).addScaledVector(LIGHT, 90000);
   dustMat.uniforms.uCam.value.copy(camera.position); dustMat.uniforms.uS.value=40+camR*18; dustMat.uniforms.uPx.value=renderer.getPixelRatio();
   for(const e of ents){ if(e.label){ const d=e.pos.distanceTo(camera.position); e.label.visible = e.alive && d<e.r*40+camR*45; } }
 }
@@ -593,9 +603,10 @@ function updateHud(dt){
   // mini harita
   const W=280, R=W/2-6; mctx.clearRect(0,0,W,W);
   mctx.strokeStyle='#4cc9ff88'; mctx.lineWidth=2; mctx.beginPath(); mctx.arc(W/2,W/2,R,0,6.283); mctx.stroke();
-  for(const e of list){ const x=W/2-e.pos.x/ARENA*R, y=W/2-e.pos.z/ARENA*R; // ekrandaki yönle uyumlu olsun diye x ters
+  for(const e of list){ const x=W/2-(e.pos.x-WORLD.c.x)/WORLD.AR*R, y=W/2-(e.pos.z-WORLD.c.z)/WORLD.AR*R;
+    if(Math.hypot(x-W/2,y-W/2)>R) continue; // ekrandaki yönle uyumlu olsun diye x ters
     mctx.fillStyle = e.isPlayer?'#fff':(player.alive&&e.r>player.r*1.12?'#ff6a6a':(player.alive&&player.r>e.r*1.12?'#7dff9a':'#ffd76a'));
-    mctx.beginPath(); mctx.arc(x,y,Math.max(2.5,e.r/ARENA*R),0,6.283); mctx.fill();
+    mctx.beginPath(); mctx.arc(x,y,Math.max(2.5,e.r/WORLD.AR*R),0,6.283); mctx.fill();
     if(e.isPlayer){ mctx.strokeStyle='#fff'; mctx.beginPath(); mctx.moveTo(x,y); mctx.lineTo(x-Math.sin(e.a)*16,y-Math.cos(e.a)*16); mctx.stroke(); } }
 }
 
