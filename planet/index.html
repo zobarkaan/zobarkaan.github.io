@@ -99,6 +99,7 @@
       <b>Amaç:</b> büyü, evrimleş, sıralamada rakipleri geç, kara delik olup son düşmanı yut.<br>
       <b>İsim renkleri:</b> <i style="color:#7dff9a">yeşil</i> yiyebilirsin · <i style="color:#ffd76a">sarı</i> dengin, çarpışırsınız · <i style="color:#ff6a6a">kırmızı</i> seni yer, kaç · <i style="color:#c59bff">mor</i> dev, yavaştır ama dokunma.<br>
       <b>Kayalar:</b> küçükler yörüngene girip sana yapışır. Senden büyük kayaya çarparsan parça kaybedersin.<br>
+      <b>Antimadde düğümü</b> (mor dikenli küre): senden küçükse ve dokunursan patlarsın, kütlenin %40'ı etrafa saçılır. Ne kadar büyürsen o kadar çok çıkar.<br>
       <b>Hızlanma</b> ve <b>atılma</b> kütle harcar. Atılma 3 saniyede bir kullanılır.<br>
       <b>Erime:</b> Kızıl Gezegen'den sonra kütlen yavaşça azalır; beslenmezsen küçülürsün.<br>
       <b>Duraklat</b> menüsünden gezegeninin görünümünü ve grafik kalitesini değiştirebilirsin.
@@ -454,7 +455,7 @@ function botMass(){
   // küçükken tepende yıldız ya da kara delik belirmez.
   const f = k<.48 ? Math.exp(rand(-2.2,-.5)) : k<.78 ? Math.exp(rand(-.3,.8)) : k<.90 ? Math.exp(rand(1,2.2)) : Math.exp(rand(3,5.5));
   const cap = STAGES[Math.min(stageOf(WORLD.mass)+3, STAGES.length-1)].min*.9;
-  return Math.max(5, Math.min(WORLD.mass*f, Math.max(cap*rand(.35,1), WORLD.mass*1.5)));
+  return Math.max(5, Math.min(WORLD.mass*f, Math.max(cap*rand(.35,1), WORLD.mass*rand(1.5,4))));
 }
 function spawn(e, mass, atCenter){
   let x=WORLD.c.x, z=WORLD.c.z, ok=true, tries=0; const r=radiusOf(mass);
@@ -611,6 +612,46 @@ function updateShocks(dt){ for(const s of shocks){ if(!s.m.visible) continue; s.
   for(const f of flashes){ if(!f.m.visible) continue; f.t+=dt; const k=f.t/.55;
     if(k>=1){ f.m.visible=false; continue; } f.m.scale.setScalar(f.r*(4+k*7)); f.m.material.opacity=(1-k)*(1-k)*.7; } }
 
+// ---------- antimadde düğümleri ----------
+// Kendinden büyük gezegen dokununca patlatır: kütlesinin %40'ı parça olarak etrafa saçılır. Düğümden küçük olanlara zarar vermez.
+const N_HAZ=8, hazards=[];
+{ const geo=new THREE.IcosahedronGeometry(1,1), pp=geo.attributes.position, v=new THREE.Vector3();
+  for(let i=0;i<pp.count;i++){ v.fromBufferAttribute(pp,i); const k=(Math.sin(v.x*9.1)*Math.cos(v.y*7.3+v.z*5.7))>0 ? 1.45 : .8; v.multiplyScalar(k); pp.setXYZ(i,v.x,v.y,v.z); }
+  const tex=glowTex([[0,'#fff'],[.12,'#ff9af0'],[.35,'#c040ff70'],[1,'#0000']]);
+  for(let i=0;i<N_HAZ;i++){ const g=new THREE.Group();
+    const core=new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({ color:0x1a0420 }));
+    const spikes=new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color:0xff5af0, wireframe:true, transparent:true, opacity:.9, blending:THREE.AdditiveBlending, depthWrite:false }));
+    const glow=new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, blending:THREE.AdditiveBlending, depthWrite:false, transparent:true })); glow.scale.setScalar(5);
+    core.scale.setScalar(.78); g.add(core, spikes, glow); g.visible=false; scene.add(g);
+    hazards.push({ g, spikes, glow, x:0, z:0, r:1, alive:false, t:rand(0,9), wait:rand(0,6) }); } }
+function placeHaz(h){
+  let ang=rand(0,6.283);
+  if(VIEW.on) for(let k=0;k<6;k++){ if(Math.cos(ang)*Math.sin(VIEW.yaw)+Math.sin(ang)*Math.cos(VIEW.yaw) < .7) break; ang=rand(0,6.283); } // tam önünde belirmesin
+  const d=WORLD.r*rand(16,55)+rand(60,300);
+  h.x=WORLD.c.x+Math.cos(ang)*d; h.z=WORLD.c.z+Math.sin(ang)*d; h.r=Math.max(.9, WORLD.r*rand(.3,.5)); h.alive=true; h.grow=0;
+}
+function blast(e,h){
+  const loss=e.mass*.4, n=10; e.mass-=loss; e.hitCd=2; e.hitI=1; e.flash=1;
+  e.mat.uniforms.uHitDir.value.set((h.x-e.pos.x),0,(h.z-e.pos.z)).normalize();
+  for(let q=0;q<n;q++){ const an=q/n*6.283+rand(-.25,.25), sp=speedOf(e.r)*rand(1.3,2);
+    dropDebris(e.pos.x+Math.cos(an)*e.r*1.1, e.pos.z+Math.sin(an)*e.r*1.1, Math.max(1,loss*.9/n), Math.cos(an)*sp, Math.sin(an)*sp, 2, true); }
+  impactFx(h.x, h.z, Math.max(h.r*1.6, e.r*.7), e.r*.3);
+  burst(h.x, e.r*.3, h.z, 60, e.r*5+12, e.r*.25+.3, 1,.4,1, 1.4);
+  if(e.isPlayer){ toast('Antimadde! −'+Math.floor(loss).toLocaleString('tr')+' kütle', '#ff7af0'); shake=1.2; buzz([60,40,160]); boom(1); }
+  h.alive=false; h.g.visible=false; h.wait=rand(4,9);
+}
+function stepHazards(dt){
+  const want = state==='play' && WORLD.mass>=150 ? Math.min(N_HAZ, 1+stageOf(WORLD.mass)) : 0; // Kızıl Gezegen'den itibaren, büyüdükçe çoğalır
+  for(let i=0;i<N_HAZ;i++){ const h=hazards[i];
+    if(!h.alive){ if(i<want){ h.wait-=dt; if(h.wait<=0) placeHaz(h); } continue; }
+    h.t+=dt; h.grow=Math.min(1,h.grow+dt*1.5);
+    const dc=Math.hypot(h.x-WORLD.c.x,h.z-WORLD.c.z);
+    if(i>=want || dc>WORLD.AR*1.1 || h.r>WORLD.r*.75 || h.r<WORLD.r*.18){ h.alive=false; h.g.visible=false; h.wait=rand(1,4); continue; }
+    for(const e of ents){ if(!e.alive || e.boss || e.shield>0 || e.hitCd>0 || e.r<=h.r*1.15) continue;
+      const dx=e.pos.x-h.x, dz=e.pos.z-h.z, rr=e.r+h.r*.7; if(dx>rr||dx<-rr||dz>rr||dz<-rr) continue;
+      if(dx*dx+dz*dz<rr*rr){ blast(e,h); break; } } }
+}
+
 // yön oku ve nişan halkası
 const arrowGeo = new THREE.BufferGeometry();
 arrowGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0,0,.75, -.42,0,-.2, 0,0,0,  0,0,.75, 0,0,0, .42,0,-.2]),3));
@@ -624,7 +665,7 @@ const names = BOT_NAMES.slice().sort(()=>Math.random()-.5);
 // İlk N_RIV bot rakiptir: kütleleri kalıcıdır, sen görmesen de büyürler; boyları sana yakınken çevrende belirirler.
 const rivals = [];
 for(let i=0;i<N_BOTS;i++){ const b=makeEntity(names[i%names.length], false);
-  if(i<N_RIV){ b.rival={ mass:rand(10,30), rate:rand(.008,.013) }; b.respawn=rand(1,4); rivals.push(b); } else respawnBot(b); }
+  if(i<N_RIV){ b.rival={ mass:rand(10,30), rate:rand(.008,.013), f:[.25,.4,.6,.9,1.3,1.9,2.7,4][i] }; b.respawn=rand(1,4); rivals.push(b); } else respawnBot(b); }
 const boss = makeEntity('Büyük Yutucu', false); boss.boss = true; // 1.000.000 kütlede uyanır
 let bossOn=false, rivalKills=0;
 const rivalMass = b => b.alive ? b.mass : b.rival.mass;
@@ -728,6 +769,7 @@ const TIPS = [ [12,'İsim renkleri: <b style="color:#7dff9a">yeşil</b> yiyebili
   [30,'Küçük kayalar yörüngene girip sana yapışır. <b>Senden büyük kayaya çarpma</b>, parça kaybedersin.'],
   [50,'<b>Atılma</b>: kütlenin %8\'i karşılığı ileri fırlarsın. Kaçan avı yakalamak için kullan.'],
   [75,'Sağ üstteki sıralama gerçek bir yarış: rakipler sen görmesen de büyüyor. Birini yersen baştan başlar.'],
+  [90,'<b style="color:#ff7af0">Mor dikenli küreler antimadde.</b> Dokunursan patlarsın ve kütlenin %40\'ı saçılır. Radarda mor karo olarak görünür.'],
   [105,'Kızıl Gezegen\'den sonra kütlen yavaşça <b>erir</b>. Beslenmeye devam et.'] ];
 function showHint(html, ms){ const h=$('hint'); h.innerHTML=html; h.style.opacity=1; clearTimeout(h._t); h._t=setTimeout(()=>h.style.opacity=0, ms); }
 // grafik kalitesi: otomatik ya da sabit
@@ -758,6 +800,7 @@ function startGame(){
   paused=false; won=false; playTime=0; applyVolume();
   const f0=menuFocus(); WORLD.c.x=f0.pos.x; WORLD.c.z=f0.pos.z; WORLD.mass=START_MASS; WORLD.r=radiusOf(START_MASS); WORLD.AR=1300+WORLD.r*75;
   for(const b of ents) if(!b.isPlayer){ b.alive=false; b.group.visible=false; b.dieT=0; }
+  for(const h of hazards){ h.alive=false; h.g.visible=false; h.wait=rand(0,6); }
   spawn(player, START_MASS, true); player.shield=12; best=START_MASS; eaten=0; rivalKills=0; bossOn=false; tipI=0; camZoom=1;
   stats.games++; store.set('kozmik_stats', JSON.stringify(stats));
   for(const b of ents) if(!b.isPlayer && !b.boss){ if(b.rival){ b.rival.mass=rand(10,30); b.rival.rate=rand(.008,.013); b.respawn=rand(2,6); } else respawnBot(b); }
@@ -797,7 +840,7 @@ function eatPlanet(a,b){
     saveStats(); saveRecord(); $('topbtns').style.display='none';
     $('dead').style.display='flex'; boostBtn.style.display='none'; dashBtn.style.display='none'; blip(120,.5,.08); shake=1; buzz(250); }
   else { b.respawn = rand(1.5,4);
-    if(b.rival){ b.rival.mass=rand(12,30); b.respawn=8; } // elenen rakip baştan başlar
+    if(b.rival){ b.rival.mass=Math.max(rand(12,30), b.mass*.08); b.respawn=8; } // elenen rakip çok geriye düşer
     if(a.isPlayer){ eaten++; shake=.6; buzz(35); blip(420,.35,.1,.35);
       if(b.boss) finalWin();
       else if(b.rival){ rivalKills++; toast(`Rakip ${b.name} elendi!`, '#ffb37a'); }
@@ -816,6 +859,8 @@ function botThink(b){
     if(eats(o,b)){ const dd=d-o.r; if(dd<b.r*5+o.r*1.5+14 && dd<td){ td=dd; threat=o; } }
     else if(eats(b,o) && o.r>b.r*.3 && !(o.isPlayer && playTime<45)){ /* ilk 45 sn kimse seni avlamaz */ if(d<b.r*9+50 && d<pd){ pd=d; prey=o; } } }
   b.boosting=false;
+  for(const h of hazards){ if(!h.alive || b.r<=h.r*1.15) continue; const hx=b.pos.x-h.x, hz=b.pos.z-h.z, hd=Math.hypot(hx,hz);
+    if(hd<b.r*2.5+h.r*2 && hx*Math.sin(b.a)+hz*Math.cos(b.a)<0 && Math.random()<.75){ b.targetA=Math.atan2(hx,hz)+(Math.random()<.5?.9:-.9); return; } } // çoğu zaman etrafından dolanır
   if(threat){ b.targetA=Math.atan2(b.pos.x-threat.pos.x,b.pos.z-threat.pos.z);
     b.boosting = b.mass>20 && td<b.r*3+o_r(threat)+6 && Math.random()<.4; }
   else if(prey){ b.targetA=Math.atan2(prey.pos.x-b.pos.x,prey.pos.z-b.pos.z); b.boosting = b.mass>40 && pd<b.r*6 && Math.random()<.6;
@@ -886,8 +931,9 @@ function step(dt){
   if(Math.abs(WORLD.c.x)+Math.abs(WORLD.c.z)>6000+WORLD.r*60){ const ox=WORLD.c.x, oz=WORLD.c.z;
     for(const e of ents){ e.pos.x-=ox; e.pos.z-=oz; }
     for(let i=0;i<N_AST;i++){ ast[i].x-=ox; ast[i].z-=oz; }
+    for(const h of hazards){ h.x-=ox; h.z-=oz; }
     camera.position.x-=ox; camera.position.z-=oz; aim.x-=ox; aim.z-=oz; WORLD.c.x=0; WORLD.c.z=0; }
-  const botCap = Math.max(STAGES[Math.min(stageOf(WORLD.mass)+3, STAGES.length-1)].min*.9, WORLD.mass*1.5);
+  const botCap = Math.max(STAGES[Math.min(stageOf(WORLD.mass)+3, STAGES.length-1)].min*.9, WORLD.mass*4);
   // oyuncu
   if(player.alive){
     if(player.shield>0){ player.shield-=dt;
@@ -902,7 +948,8 @@ function step(dt){
   for(const b of ents){ if(b.isPlayer) continue;
     if(!b.alive){ if(b.boss) continue; b.respawn-=dt;
       if(b.rival){ const rv=b.rival; // görünmeyen rakip kendi hızında büyür, ara sıra kaza geçirip küçülür
-        if(state==='play'){ rv.mass=Math.min(3e6, rv.mass*Math.exp(rv.rate*dt)); if(Math.random()<dt/420) rv.mass=Math.max(12, rv.mass*.35); }
+        if(state==='play'){ const goal=Math.max(best,WORLD.mass)*rv.f, k = rv.mass<goal*.5 ? 6 : rv.mass>goal*3 ? .15 : 1; // her rakibin hedefi senin kütlenin bir katı
+          rv.mass=Math.min(8e6, rv.mass*Math.exp(rv.rate*k*dt)); if(Math.random()<dt/420) rv.mass=Math.max(12, rv.mass*.5); }
         if(b.respawn<=0){ if(state==='play' && rv.mass>WORLD.mass*.12 && rv.mass<botCap){ if(!spawn(b, rv.mass, false)) b.respawn=1; } else b.respawn=1.5; } }
       else if(b.respawn<=0) respawnBot(b);
       continue; }
@@ -963,6 +1010,7 @@ function step(dt){
     }
   }
   if(freeAst.length>30){ const a=freeAst.shift(); respawnAst(a); }
+  stepHazards(dt);
   // gezegen - gezegen
   shieldTouch=false;
   for(let i=0;i<ents.length;i++){ const a=ents[i]; if(!a.alive) continue;
@@ -1093,6 +1141,9 @@ function updateScene(dt, t){
   }
   { let s=null, sd=1e18; for(const o of stars){ const q=(o.pos.x-focus.pos.x)**2+(o.pos.z-focus.pos.z)**2; if(q<sd){ sd=q; s=o; } }
     if(s && Math.sqrt(sd)<s.r*16){ starLight.position.set(s.pos.x,0,s.pos.z); starLight.distance=s.r*15; starLight.intensity=2.6; } else starLight.intensity=0; }
+  for(const h of hazards){ h.g.visible=h.alive; if(!h.alive) continue;
+    const k=h.r*h.grow*(1+.06*Math.sin(h.t*5)); h.g.position.set(h.x,0,h.z); h.g.scale.setScalar(k);
+    h.spikes.rotation.y=h.t*.9; h.spikes.rotation.x=h.t*.6; h.glow.material.opacity=.7+.3*Math.sin(h.t*5); }
   // görüş dışındaki en yakın avcı için kenar uyarısı
   let warn=false;
   if(threat){ const dx=threat.pos.x-player.pos.x, dz=threat.pos.z-player.pos.z, ang=Math.atan2(-dx*fz+dz*fx, dx*fx+dz*fz);
@@ -1118,23 +1169,28 @@ function updateHud(dt){
     else { $('barfill').style.width='100%'; $('next').textContent='Evrenin hâkimi'; }
     if(tipI<TIPS.length && playTime>TIPS[tipI][0] && stats.games<=3){ showHint(TIPS[tipI][1], 7000); tipI++; } } // ilk oyunlarda ipuçları
   const list=ents.filter(e=>e.alive).sort((a,b)=>b.mass-a.mass);
-  // sıralama: sen ve kalıcı rakipler; yanında olanlar nokta ile işaretli
-  const race=rivals.map(b=>({ n:b.name, m:rivalMass(b), near:b.alive }));
-  if(player.alive && live) race.push({ n:player.name, m:player.mass, me:true });
-  if(bossOn && boss.alive) race.push({ n:boss.name, m:boss.mass, near:true });
+  // sıralama: rakipler (uzakta olsalar da) ve çevrendeki herkes; yanında olanlar nokta ile işaretli
+  const race=[];
+  for(const e of ents){ if(e.isPlayer){ if(e.alive && live) race.push({ n:e.name, m:e.mass, me:true }); }
+    else if(e.rival) race.push({ n:e.name, m:rivalMass(e), near:e.alive });
+    else if(e.alive) race.push({ n:e.name, m:e.mass, near:true }); }
   race.sort((a,b)=>b.m-a.m);
-  let html='<b>EVREN SIRALAMASI</b>';
-  race.forEach((e,i)=>{ html+=`<div class="${e.me?'me':''}"><span>${i+1}. ${e.n.replace(/[<>&]/g,'')}${e.near?' •':''}</span><span>${Math.floor(e.m).toLocaleString('tr')}</span></div>`; });
+  const row=(e,i)=>`<div class="${e.me?'me':''}"><span>${i+1}. ${e.n.replace(/[<>&]/g,'')}${e.near?' •':''}</span><span>${Math.floor(e.m).toLocaleString('tr')}</span></div>`;
+  let html='<b>EVREN SIRALAMASI</b>'; race.slice(0,8).forEach((e,i)=>html+=row(e,i));
+  const mi=race.findIndex(e=>e.me); if(mi>=8) html+=row(race[mi],mi);
   $('board').innerHTML=html;
   // mini harita
   const W=280, R=W/2-6; mctx.clearRect(0,0,W,W);
   mctx.strokeStyle='#6fe3ffaa'; mctx.lineWidth=2; mctx.beginPath(); mctx.arc(W/2,W/2,R,0,6.283); mctx.stroke();
   mctx.strokeStyle='#6fe3ff2a'; mctx.lineWidth=1; mctx.beginPath(); mctx.arc(W/2,W/2,R*.5,0,6.283); mctx.moveTo(W/2-R,W/2); mctx.lineTo(W/2+R,W/2); mctx.moveTo(W/2,W/2-R); mctx.lineTo(W/2,W/2+R); mctx.stroke();
+  mctx.fillStyle='#ff5af0';
+  for(const h of hazards){ if(!h.alive) continue; const x=W/2-(h.x-WORLD.c.x)/WORLD.AR*R, y=W/2-(h.z-WORLD.c.z)/WORLD.AR*R;
+    if(Math.hypot(x-W/2,y-W/2)>R) continue; mctx.beginPath(); mctx.moveTo(x,y-5); mctx.lineTo(x+5,y); mctx.lineTo(x,y+5); mctx.lineTo(x-5,y); mctx.fill(); }
   for(const e of list){ const x=W/2-(e.pos.x-WORLD.c.x)/WORLD.AR*R, y=W/2-(e.pos.z-WORLD.c.z)/WORLD.AR*R;
     if(Math.hypot(x-W/2,y-W/2)>R) continue; // ekrandaki yönle uyumlu olsun diye x ters
     mctx.fillStyle = e.isPlayer?'#fff':(player.alive&&eats(e,player)?(e.r>player.r*3.3?'#c59bff':'#ff6a6a'):(player.alive&&eats(player,e)?'#7dff9a':'#ffd76a'));
     mctx.beginPath(); mctx.arc(x,y,Math.max(2.5,e.r/WORLD.AR*R),0,6.283); mctx.fill();
-    if(e.isPlayer){ mctx.strokeStyle='#fff'; mctx.beginPath(); mctx.moveTo(x,y); mctx.lineTo(x-Math.sin(e.a)*16,y-Math.cos(e.a)*16); mctx.stroke(); } }
+    if(e.isPlayer){ mctx.strokeStyle='#fff'; mctx.lineWidth=2; mctx.beginPath(); mctx.moveTo(x,y); mctx.lineTo(x-Math.sin(e.a)*16,y-Math.cos(e.a)*16); mctx.stroke(); } }
 }
 
 const clock=new THREE.Clock(); let T=0;
@@ -1146,7 +1202,7 @@ function frame(){
   requestAnimationFrame(frame);
 }
 frame();
-window.__game={ents,player,ast,startGame,renderer,rivals,boss,setLook,get bossOn(){return bossOn;},get won(){return won;},get state(){return state;},get quality(){return {prScale,frameEma,tuneOff};}};
+window.__game={hazards,ents,player,ast,startGame,renderer,rivals,boss,setLook,get bossOn(){return bossOn;},get won(){return won;},get state(){return state;},get quality(){return {prScale,frameEma,tuneOff};}};
 </script>
 </body>
 </html>
