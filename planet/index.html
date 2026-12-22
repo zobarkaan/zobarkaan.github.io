@@ -73,7 +73,7 @@
 <div id="menu" class="overlay">
   <div class="card">
     <h1>KOZMİK OBUR</h1>
-    <p>Küçük bir göktaşı olarak başla. Asteroitleri ye, büyü, evrimleş.<br>Senden küçük gezegenleri yut, büyüklerden kaç.</p>
+    <p>Küçük bir göktaşı olarak başla. Asteroitleri topla, büyü, evrimleş.<br>Senden küçük gezegenlere çarpıp parçala, parçalarını topla.<br>Senden büyük gezegen ve kayalara çarpma: parçalanırsın.</p>
     <input id="name" maxlength="14" placeholder="Gezegen adın">
     <button id="play">OYNA</button>
     <p id="rec"></p>
@@ -82,7 +82,7 @@
 </div>
 <div id="dead" class="overlay">
   <div class="card">
-    <h1 style="font-size:36px">YUTULDUN</h1>
+    <h1 style="font-size:36px">PARÇALANDIN</h1>
     <p id="deadmsg"></p>
     <button id="again">TEKRAR</button>
   </div>
@@ -397,7 +397,7 @@ function spawn(e, mass, atCenter){
   }while(!ok && ++tries<40);
   if(!ok) return false; // boş yer yok: başkasının içine doğma, sonra tekrar dene
   e.pos.set(x,0,z); e.a=rand(0,Math.PI*2); e.targetA=e.a; e.mass=mass; e.alive=true; e.boosting=false; e.debris=0; e.shield=0;
-  e.leaving=false; e.bump=0; e.bumpDir=0;
+  e.leaving=false; e.bump=0; e.bumpDir=0; e.hitCd=0;
   e.r = atCenter ? r : r*.04; // büyüyerek belirir
   e.type=-1; applyType(e); e.flash=0; e.group.visible=true;
   return true;
@@ -433,7 +433,7 @@ function astColor(i){
 }
 function placeAst(a, x, z, mass){
   a.x=x; a.z=z; a.y=rand(-.3,.3); a.mass=mass; a.r=.62*radiusOf(mass); a.alive=true;
-  a.vx=0; a.vz=0;
+  a.vx=0; a.vz=0; a.grace=0;
 }
 function respawnAst(a, noFeed){
   let x,z;
@@ -452,13 +452,13 @@ for(let i=0;i<N_AST;i++){
   ast.push(a); astColor(i); respawnAst(a);
 }
 function killAst(a){ a.alive=false; freeAst.push(a); }
-function dropDebris(x,z,mass,vx,vz){
+function dropDebris(x,z,mass,vx,vz,grace){
   let a = freeAst.pop();
   if(!a){ // boşta yoksa uzaktaki bir kayayı kullan: göz önündeki kaya kaybolmasın
     const lim=WORLD.AR*.6;
     for(let k=0;k<10&&!a;k++){ const c=ast[Math.random()*N_AST|0], dx=c.x-WORLD.c.x, dz=c.z-WORLD.c.z; if(dx*dx+dz*dz>lim*lim) a=c; }
     if(!a) return; }
-  placeAst(a,x,z,mass); a.vx=vx; a.vz=vz;
+  placeAst(a,x,z,mass); a.vx=vx; a.vz=vz; a.grace=grace||0; // grace: saçılan parça bir süre toplanamaz
 }
 
 // ---------- toz + sınır ----------
@@ -593,16 +593,19 @@ $('play').onclick = startGame; $('again').onclick = startGame;
 $('name').addEventListener('keydown', e=>{ if(e.key==='Enter') startGame(); });
 
 // ---------- oyun mantığı ----------
-function scatter(e){
-  const share=e.mass*.3, n=Math.min(12, 3+Math.floor(e.r*1.5));
-  for(let i=0;i<n;i++){ const an=rand(0,6.283), sp=rand(3,10)+e.r; dropDebris(e.pos.x+Math.cos(an)*e.r*.6, e.pos.z+Math.sin(an)*e.r*.6, Math.max(1,share/n), Math.cos(an)*sp, Math.sin(an)*sp); }
-}
+let shake=0;
+// Küçük gezegen çarpınca parçalanır: kütlesinin küçük bir kısmı hemen geçer, gerisi etrafa saçılan
+// parçalar olur ve çekimle toplanır (başkası da kapabilir).
 function eatPlanet(a,b){
-  a.mass += b.mass*.45; b.alive=false; b.group.visible=false; scatter(b);
-  if(b.isPlayer){ killer=a.name; state='dead'; $('deadmsg').innerHTML=`<b>${a.name}</b> seni yuttu.<br>En yüksek kütle: <b>${Math.floor(best).toLocaleString('tr')}</b> &middot; Yutulan gezegen: <b>${eaten}</b>${best>record?'<br><b>Yeni rekor!</b>':''}`;
+  a.mass += b.mass*.12; b.alive=false; b.group.visible=false;
+  const share=b.mass*.4, n=Math.min(14, 5+Math.floor(b.r)), ux=(b.pos.x-a.pos.x), uz=(b.pos.z-a.pos.z), ul=Math.hypot(ux,uz)+.001;
+  for(let i=0;i<n;i++){ const an=rand(0,6.283), sp=rand(6,14)+b.r*1.6+a.r*.5;
+    dropDebris(b.pos.x+Math.cos(an)*b.r*.5, b.pos.z+Math.sin(an)*b.r*.5, Math.max(1,share/n*rand(.6,1.4)), Math.cos(an)*sp+ux/ul*sp*.5, Math.sin(an)*sp+uz/ul*sp*.5, rand(.5,.9)); }
+  a.flash=Math.max(a.flash,.45);
+  if(b.isPlayer){ killer=a.name; state='dead'; $('deadmsg').innerHTML=`<b>${a.name}</b> sana çarptı ve seni parçaladı.<br>En yüksek kütle: <b>${Math.floor(best).toLocaleString('tr')}</b> &middot; Yutulan gezegen: <b>${eaten}</b>${best>record?'<br><b>Yeni rekor!</b>':''}`;
     saveRecord(); $('topbtns').style.display='none';
-    $('dead').style.display='flex'; boostBtn.style.display='none'; blip(120,.5,.08); }
-  else { b.respawn = rand(1.5,4); if(a.isPlayer){ eaten++; toast(`${b.name} yutuldu!`, '#ffd76a'); blip(420,.35,.1,.35); a.flash=.5; } }
+    $('dead').style.display='flex'; boostBtn.style.display='none'; blip(120,.5,.08); shake=1; }
+  else { b.respawn = rand(1.5,4); if(a.isPlayer){ eaten++; toast(`${b.name} parçalandı!`, '#ffd76a'); blip(420,.35,.1,.35); shake=.6; } }
 }
 const o_r = o => o.r*.8;
 function botThink(b){
@@ -675,8 +678,9 @@ function step(dt){
     if(a.vx||a.vz){ a.x+=a.vx*dt; a.z+=a.vz*dt; a.vx*=kv; a.vz*=kv; if(Math.abs(a.vx)+Math.abs(a.vz)<.05){a.vx=0;a.vz=0;} }
     const ax=a.x, az=a.z, cx=ax-cx0, cz=az-cz0;
     if(cx*cx+cz*cz>lim2){ respawnAst(a); continue; }
+    if(a.grace>0){ a.grace-=dt; continue; }
     for(let k=0;k<ne;k++){
-      const er=ER[k], reach=er*1.9+3, dx=EX[k]-ax; if(dx>reach||dx<-reach) continue;
+      const er=ER[k], reach=Math.max(er*1.9+3, er+a.r), dx=EX[k]-ax; // dev kayalar da çarpışsın if(dx>reach||dx<-reach) continue;
       const dz=EZ[k]-az; if(dz>reach||dz<-reach) continue;
       const d=Math.sqrt(dx*dx+dz*dz); if(d>reach) continue;
       const e=ents[EI[k]];
@@ -686,6 +690,13 @@ function step(dt){
       } else if(d<er+a.r){ // büyük kaya: çarp ve sek
         const push=(er+a.r-d)/(d+.001); e.pos.x+=dx*push; e.pos.z+=dz*push; EX[k]=e.pos.x; EZ[k]=e.pos.z;
         a.vx-=dx/(d+.001)*3; a.vz-=dz/(d+.001)*3; e.bump=.6;
+        if(!(e.shield>0) && !(e.hitCd>0) && e.mass>8){ // kendinden büyük kayaya çarpan parça kaybeder
+          const loss=Math.min(e.mass-6, e.mass*(a.r>er*2 ? .35 : .18)); e.mass-=loss; e.hitCd=1.5; e.flash=.7;
+          { const nx=dx/(d+.001), nz=dz/(d+.001), vx=Math.sin(e.a), vz=Math.cos(e.a), dn=vx*nx+vz*nz; // kayadan sek
+            if(dn<0){ e.a=Math.atan2(vx-2*dn*nx, vz-2*dn*nz); e.targetA=e.a; } }
+          for(let q=0;q<5;q++){ const an=Math.atan2(dz,dx)+rand(-1.2,1.2), sp=14+er*3+rand(0,6);
+            dropDebris(e.pos.x+Math.cos(an)*er*1.2, e.pos.z+Math.sin(an)*er*1.2, Math.max(1,loss*.85/5), Math.cos(an)*sp, Math.sin(an)*sp, .8); }
+          if(e.isPlayer){ toast('Çarpışma! −'+Math.max(1,Math.floor(loss))+' kütle', '#ff8a6a'); blip(150,.3,.1,.5); shake=1; } }
       }
     }
   }
@@ -700,7 +711,7 @@ function step(dt){
       // kalkanlı gezegen ne yenir ne yer
       if(a.shield>0||b.shield>0){ shieldTouch=true; continue; }
       const big=a.r>=b.r?a:b, small=big===a?b:a;
-      if(big.r>small.r*1.12){ if(d<big.r-small.r*.25) eatPlanet(big,small); }
+      if(big.r>small.r*1.12){ if(d<big.r+small.r*.4) eatPlanet(big,small); }
       else { const push=(rr-d)/2/(d+.001); const dx=dx0*push, dz=(a.pos.z-b.pos.z)*push;
         a.pos.x+=dx; a.pos.z+=dz; b.pos.x-=dx; b.pos.z-=dz; a.bump=.6; b.bump=.6; }
     }
@@ -712,7 +723,7 @@ function step(dt){
     if(e.leaving){ e.r-=e.r*Math.min(1,dt*3); if(e.r<full*.06){ respawnBot(e); continue; } }
     else e.r+=(full-e.r)*Math.min(1,dt*5);
     if(applyType(e) && e.isPlayer){ toast('EVRİM: '+STAGES[e.type].name+'!', '#9fe8ff'); blip(330,.5,.08); setTimeout(()=>blip(495,.5,.07),120); }
-    e.flash=Math.max(0,e.flash-dt*1.2);
+    e.flash=Math.max(0,e.flash-dt*1.2); if(e.hitCd>0) e.hitCd-=dt;
   }
   if(player.alive){ best=Math.max(best,player.mass);
     if(!won && player.mass>=GOAL){ won=true; paused=true; applyVolume(); saveRecord();
@@ -764,6 +775,7 @@ function updateScene(dt, t){
   camTarget.set(focus.pos.x-fx*dist, h, focus.pos.z-fz*dist);
   camera.position.lerp(camTarget, state==='play'?Math.min(1,dt*12):Math.min(1,dt*3));
   lookAt.set(focus.pos.x+fx*camR*2.5, camR*.5, focus.pos.z+fz*camR*2.5);
+  if(shake>0){ const k=shake*shake*camR*.35; camera.position.x+=(Math.random()-.5)*k; camera.position.y+=(Math.random()-.5)*k; camera.position.z+=(Math.random()-.5)*k; shake=Math.max(0,shake-dt*2.2); }
   camera.near=Math.max(.3,camR*.15); camera.updateProjectionMatrix();
   camera.lookAt(lookAt);
   camera.rotateZ(state==='play' ? -steer*.06 : 0);
