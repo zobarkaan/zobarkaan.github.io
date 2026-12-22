@@ -130,7 +130,7 @@ const radiusOf = m => {
     return r0*Math.pow(r1/r0, Math.log(m/m0)/Math.log(m1/m0)); } }
   return 420*Math.pow(m/300000, .33);
 };
-const speedOf = r => 16+1.6*Math.pow(r,.8); // büyükler de kendi boyutuna göre hantal kalmasın
+const speedOf = r => 14+2.4*r; // her ölçekte kendi çapına göre benzer tempo: büyüyünce evren boşalmış gibi olmasın
 const stageOf = m => { let s=0; for(let i=0;i<STAGES.length;i++) if(m>=STAGES[i].min) s=i; return s; };
 const rand = (a=1,b)=> b===undefined ? Math.random()*a : a+Math.random()*(b-a);
 const wrapA = a => { while(a>Math.PI)a-=2*Math.PI; while(a<-Math.PI)a+=2*Math.PI; return a; };
@@ -390,7 +390,7 @@ function spawn(e, mass, atCenter){
     let ang=rand(0,Math.PI*2);
     if(prey && VIEW.on) for(let k=0;k<6;k++){ // gözünün önünde belirmesin
       if(Math.cos(ang)*Math.sin(VIEW.yaw)+Math.sin(ang)*Math.cos(VIEW.yaw) < .55) break; ang=rand(0,Math.PI*2); }
-    const d = prey ? WORLD.r*rand(22,70)+rand(110,420) : WORLD.AR*rand(.45,1);
+    const d = prey ? WORLD.r*rand(14,45)+rand(110,420) : WORLD.AR*rand(.45,1);
     x=WORLD.c.x+Math.cos(ang)*d; z=WORLD.c.z+Math.sin(ang)*d;
     ok = prey || d > r*4+WORLD.r*30+350;
     if(ok) for(const o of ents){ if(o===e||!o.alive) continue; if(Math.hypot(o.pos.x-x,o.pos.z-z) < o.r*4+r*4+40){ ok=false; break; } }
@@ -665,7 +665,7 @@ function botThink(b){
     else if(b.r>o.r*1.12 && o.r>b.r*.3){ if(d<b.r*9+50 && d<pd){ pd=d; prey=o; } } }
   b.boosting=false;
   if(threat){ b.targetA=Math.atan2(b.pos.x-threat.pos.x,b.pos.z-threat.pos.z);
-    b.boosting = b.mass>20 && td<b.r*3+o_r(threat)+6 && Math.random()<.65; }
+    b.boosting = b.mass>20 && td<b.r*3+o_r(threat)+6 && Math.random()<.4; }
   else if(prey){ b.targetA=Math.atan2(prey.pos.x-b.pos.x,prey.pos.z-b.pos.z); b.boosting = b.mass>40 && pd<b.r*6 && Math.random()<.6; }
   else { let bestS=1e9, t=null;
     for(let i=0;i<N_AST;i++){ const a=ast[i]; if(!a.alive||a.cap||a.r>b.r*.7) continue;
@@ -674,12 +674,16 @@ function botThink(b){
       if(s<bestS){ bestS=s; t=a; } }
     if(t) b.targetA=Math.atan2(t.x-b.pos.x,t.z-b.pos.z); }
 }
+// botların hızı oyuncunun hızına göre: senden küçük olan biraz yavaş (yakalanabilir), senden büyük olan daha da yavaş, devler çok ağır
+function baseSpeed(e){
+  if(e.isPlayer) return speedOf(e.r);
+  return speedOf(WORLD.r)*.8*(e.r>WORLD.r*3.3 ? .3 : Math.min(1, Math.pow(WORLD.r/e.r,.3)));
+}
 function moveEntity(e, dt){
   if(e.boosting && e.mass<=START_MASS*1.25) e.boosting=false;
   const giant = !e.isPlayer && e.r>WORLD.r*3.3;
   if(giant) e.boosting=false;
-  // botların hızı oyuncunun hızına göre: senden büyük olan senden yavaş, devler çok ağır
-  const sp=(e.isPlayer ? speedOf(e.r) : speedOf(WORLD.r)*.9*(giant ? .3 : Math.min(1, Math.pow(WORLD.r/e.r,.3))))*(e.boosting?1.9:1);
+  const sp=baseSpeed(e)*(e.boosting ? (e.isPlayer?1.9:1.5) : 1);
   const fx=Math.sin(e.a), fz=Math.cos(e.a);
   e.pos.x+=fx*sp*dt; e.pos.z+=fz*sp*dt;
   if(e.boosting){ const loss=Math.max(1.2,e.mass*.035)*dt; e.mass-=loss; e.debris+=loss*.8;
@@ -693,7 +697,7 @@ function step(dt){
   else if(state==='menu'){ const f=menuFocus(); WORLD.c.x=f.pos.x; WORLD.c.z=f.pos.z; }
   WORLD.AR=1300+WORLD.r*75;
   // kayan merkez: başlangıçtan uzaklaşınca her şeyi geri kaydır, sayılar büyüyüp titreme yapmasın
-  if(Math.abs(WORLD.c.x)+Math.abs(WORLD.c.z)>6000){ const ox=WORLD.c.x, oz=WORLD.c.z;
+  if(Math.abs(WORLD.c.x)+Math.abs(WORLD.c.z)>6000+WORLD.r*60){ const ox=WORLD.c.x, oz=WORLD.c.z;
     for(const e of ents){ e.pos.x-=ox; e.pos.z-=oz; }
     for(let i=0;i<N_AST;i++){ ast[i].x-=ox; ast[i].z-=oz; }
     camera.position.x-=ox; camera.position.z-=oz; aim.x-=ox; aim.z-=oz; WORLD.c.x=0; WORLD.c.z=0; }
@@ -770,8 +774,16 @@ function step(dt){
   shieldTouch=false;
   for(let i=0;i<ents.length;i++){ const a=ents[i]; if(!a.alive) continue;
     for(let j=i+1;j<ents.length;j++){ const b=ents[j]; if(!b.alive||!a.alive) continue;
-      const rr=a.r+b.r, dx0=a.pos.x-b.pos.x; if(dx0>rr||dx0<-rr) continue;
+      const rr=a.r+b.r, dx0=a.pos.x-b.pos.x;
+      const hi=a.r>=b.r?a:b, lo=hi===a?b:a;
+      // çekim alanı: büyük gezegen yakınındaki küçüğü kendine sürükler; yıldızda geniş, kara delikte çok geniş
+      const gr=hi.r*(hi.type===7?4.5:hi.type===6?3:2.2)+lo.r;
+      if(dx0>gr||dx0<-gr) continue;
       const d=Math.hypot(dx0,a.pos.z-b.pos.z);
+      if(d>gr) continue;
+      if(d>rr && hi.r>lo.r*1.12 && !(lo.shield>0) && !(hi.shield>0)){
+        const fall=1-(d-hi.r)/(gr-hi.r), k=(hi.isPlayer?.6:.4)*(hi.type===7?1:hi.type===6?.8:.6)*fall*baseSpeed(lo)*dt/d; // oyuncuya karşı zayıf: kaçılabilir
+        lo.pos.x+=(hi.pos.x-lo.pos.x)*k; lo.pos.z+=(hi.pos.z-lo.pos.z)*k; }
       if(d>rr) continue;
       // kalkanlı gezegen ne yenir ne yer
       if(a.shield>0||b.shield>0){ shieldTouch=true; continue; }
