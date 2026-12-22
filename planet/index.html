@@ -25,6 +25,10 @@
   #boost{position:fixed;right:22px;bottom:26px;width:84px;height:84px;border-radius:50%;border:2px solid #ffffff66;
     background:#ffffff18;color:#fff;font-weight:700;font-size:14px;display:none;touch-action:none}
   #boost.on{background:#4cc9ff66}
+  #dash{position:fixed;right:32px;bottom:124px;width:64px;height:64px;border-radius:50%;border:2px solid #ffb37a99;
+    background:#ffb37a22;color:#fff;font-weight:700;font-size:12px;display:none;touch-action:none}
+  #dash.cd{opacity:.35}
+  #dashInfo{font-size:11px;opacity:.75;margin-top:3px}
   #hint{left:50%;bottom:9%;transform:translateX(-50%);font-size:15px;background:#000a;padding:10px 16px;border-radius:12px;
     text-align:center;line-height:1.5;opacity:0;transition:opacity .5s;max-width:86vw}
   #joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid #ffffff55;background:#ffffff10;display:none;pointer-events:none}
@@ -46,7 +50,7 @@
   @media (max-height:520px),(max-width:620px){
     #board{font-size:10px;min-width:118px;padding:6px 8px;right:8px;top:8px} #board div{line-height:1.4}
     #map{width:92px;height:92px;left:8px;bottom:8px} #stats{left:10px;top:8px} #stage{font-size:15px} #mass{font-size:12px} #bar{width:130px}
-    #toast{font-size:17px} #hint{font-size:12px;padding:7px 10px} #boost{width:72px;height:72px;right:14px;bottom:16px}
+    #toast{font-size:17px} #hint{font-size:12px;padding:7px 10px} #boost{width:72px;height:72px;right:14px;bottom:16px} #dash{width:56px;height:56px;right:22px;bottom:100px}
     .card h1{font-size:32px} .card{padding:14px 18px}
   }
   #err{display:none;position:fixed;inset:0;padding:40px;background:#000;color:#f88}
@@ -60,6 +64,7 @@
   <div id="mass">Kütle: 0</div>
   <div id="bar"><div id="barfill"></div></div>
   <div id="next"></div>
+  <div id="dashInfo"></div>
 </div>
 <div id="board" class="hud"></div>
 <canvas id="map" class="hud" width="280" height="280"></canvas>
@@ -69,6 +74,7 @@
 <div id="warn" class="hud">&#9650;</div>
 <div id="topbtns"><button id="pauseBtn" title="Duraklat (P)">&#10073;&#10073;</button><button id="muteBtn" title="Ses (M)">&#9834;</button></div>
 <button id="boost">HIZ</button>
+<button id="dash">ATIL</button>
 
 <div id="menu" class="overlay">
   <div class="card">
@@ -77,7 +83,7 @@
     <input id="name" maxlength="14" placeholder="Gezegen adın">
     <button id="play">OYNA</button>
     <p id="rec"></p>
-    <p style="font-size:12px;opacity:.6"><span id="help">Gezegen hep ileri gider. Fareyi gitmek istediğin yere götür ya da A / D ile dön &middot; Tıkla / Boşluk: hızlan (kütle harcar)</span></p>
+    <p style="font-size:12px;opacity:.6"><span id="help">Gezegen hep ileri gider. Fareyi gitmek istediğin yere götür ya da A / D ile dön &middot; Tıkla / Boşluk: hızlan &middot; Shift / sağ tık: atıl (ikisi de kütle harcar)</span></p>
   </div>
 </div>
 <div id="dead" class="overlay">
@@ -397,7 +403,7 @@ function spawn(e, mass, atCenter){
   }while(!ok && ++tries<40);
   if(!ok) return false; // boş yer yok: başkasının içine doğma, sonra tekrar dene
   e.pos.set(x,0,z); e.a=rand(0,Math.PI*2); e.targetA=e.a; e.mass=mass; e.alive=true; e.boosting=false; e.debris=0; e.shield=0;
-  e.leaving=false; e.bump=0; e.bumpDir=0; e.hitCd=0;
+  e.leaving=false; e.bump=0; e.bumpDir=0; e.hitCd=0; e.dashT=0; e.dashCd=0;
   e.r = atCenter ? r : r*.04; // büyüyerek belirir
   e.type=-1; applyType(e); e.flash=0; e.group.visible=true;
   return true;
@@ -534,7 +540,7 @@ for(let i=0;i<N_BOTS;i++){ const b=makeEntity(names[i%names.length], false); res
 let steer = 0, keyL=false, keyR=false, mouseBoost=false, keyBoost=false, btnBoost=false, pointerSteer=0;
 const isTouch = matchMedia('(pointer:coarse)').matches;
 const boostBtn = document.getElementById('boost');
-if(isTouch){ document.getElementById('help').textContent='Gezegen hep ileri gider. Ekrana bas, parmağını sola / sağa kaydır · HIZ: hızlan (kütle harcar)'; }
+if(isTouch){ document.getElementById('help').textContent='Gezegen hep ileri gider. Ekrana bas, parmağını sola / sağa kaydır · HIZ: hızlan · ATIL: ileri atıl (ikisi de kütle harcar)'; }
 // Fare: gezegen imlecin gösterdiği noktaya döner. Dokunmatik: bastığın yerde çıkan çubuğu sola / sağa it.
 let mouseActive=false, mouseX=0, mouseY=0, joyId=null, joyX=0, joyY=0;
 const joy=document.getElementById('joy'), knob=document.getElementById('knob');
@@ -560,7 +566,7 @@ canvas.addEventListener('pointermove', e=>{
   else if(e.pointerId===joyId){ const dx=e.clientX-joyX, dy=e.clientY-joyY, l=Math.hypot(dx,dy), k=l>55?55/l:1;
     knob.style.transform=`translate(${dx*k}px,${dy*k}px)`; const sx=Math.max(-1,Math.min(1,dx/55)); pointerSteer=Math.abs(sx)<.12?0:sx; } });
 canvas.addEventListener('pointerdown', e=>{
-  if(e.pointerType==='mouse'){ mouseActive=true; mouseX=e.clientX; mouseY=e.clientY; mouseBoost=true; }
+  if(e.pointerType==='mouse'){ mouseActive=true; mouseX=e.clientX; mouseY=e.clientY; if(e.button===2){ if(state==='play') tryDash(player); } else mouseBoost=true; }
   else if(joyId===null && state==='play'){ joyId=e.pointerId; joyX=e.clientX; joyY=e.clientY; pointerSteer=0;
     joy.style.left=joyX+'px'; joy.style.top=joyY+'px'; joy.style.display='block'; knob.style.transform='none'; } });
 function joyEnd(e){ if(e.pointerId===joyId){ joyId=null; pointerSteer=0; joy.style.display='none'; } }
@@ -571,10 +577,13 @@ boostBtn.addEventListener('pointerup', ()=>{ btnBoost=false; boostBtn.classList.
 boostBtn.addEventListener('pointerleave', ()=>{ btnBoost=false; boostBtn.classList.remove('on'); });
 addEventListener('keydown', e=>{ if(e.target.tagName==='INPUT') return;
   if(e.code==='ArrowLeft'||e.code==='KeyA'){ keyL=true; mouseActive=false; } if(e.code==='ArrowRight'||e.code==='KeyD'){ keyR=true; mouseActive=false; }
-  if(e.code==='Space'||e.code==='KeyW'||e.code==='ArrowUp'){ keyBoost=true; e.preventDefault(); } });
+  if(e.code==='Space'||e.code==='KeyW'||e.code==='ArrowUp'){ keyBoost=true; e.preventDefault(); }
+  if((e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyE') && !e.repeat && state==='play' && !paused) tryDash(player); });
 addEventListener('keyup', e=>{ if(e.code==='ArrowLeft'||e.code==='KeyA') keyL=false; if(e.code==='ArrowRight'||e.code==='KeyD') keyR=false;
   if(e.code==='Space'||e.code==='KeyW'||e.code==='ArrowUp') keyBoost=false; });
 addEventListener('contextmenu', e=>e.preventDefault());
+const dashBtn=document.getElementById('dash');
+dashBtn.addEventListener('pointerdown', e=>{ e.preventDefault(); if(state==='play' && !paused) tryDash(player); });
 
 // ---------- ses ----------
 const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
@@ -625,13 +634,13 @@ function startGame(){
   for(let n=0;n<110;n++){ const a=ast[n], an=rand(0,6.283), d=rand(6,140); placeAst(a, player.pos.x+Math.cos(an)*d, player.pos.z+Math.sin(an)*d, Math.exp(Math.pow(Math.random(),2)*1.6)); }
   toast('8 sn koruma kalkanı', '#9fe8ff');
   const h=$('hint'); h.innerHTML = isTouch
-    ? 'Gezegenin <b>hep ileri</b> gider.<br>Ekrana bas, parmağını <b>sola / sağa</b> kaydırarak dön. <b>HIZ</b> ile hızlan.'
-    : 'Gezegenin <b>hep ileri</b> gider.<br><b>Fareyi</b> gitmek istediğin yere götür (ya da <b>A / D</b>). Hızlanmak için <b>tıkla</b> ya da <b>Boşluk</b>.';
+    ? 'Gezegenin <b>hep ileri</b> gider.<br>Ekrana bas, parmağını <b>sola / sağa</b> kaydırarak dön. <b>HIZ</b> ile hızlan, <b>ATIL</b> ile avın üstüne atıl.'
+    : 'Gezegenin <b>hep ileri</b> gider.<br><b>Fareyi</b> gitmek istediğin yere götür (ya da <b>A / D</b>). Hızlanmak için <b>tıkla</b> ya da <b>Boşluk</b>, atılmak için <b>Shift</b> ya da <b>sağ tık</b>.';
   h.style.opacity=1; clearTimeout(h._t); h._t=setTimeout(()=>h.style.opacity=0, 9000);
   camYaw = player.a; state='play';
   $('menu').style.display='none'; $('dead').style.display='none'; $('win').style.display='none'; $('paused').style.display='none';
   $('topbtns').style.display='flex';
-  if(isTouch) boostBtn.style.display='block';
+  if(isTouch){ boostBtn.style.display='block'; dashBtn.style.display='block'; }
 }
 $('play').onclick = startGame; $('again').onclick = startGame;
 $('name').addEventListener('keydown', e=>{ if(e.key==='Enter') startGame(); });
@@ -650,7 +659,7 @@ function eatPlanet(a,b){
   a.flash=Math.max(a.flash,.45);
   if(b.isPlayer){ killer=a.name; state='dead'; $('deadmsg').innerHTML=`<b>${a.name}</b> sana çarptı ve seni parçaladı.<br>En yüksek kütle: <b>${Math.floor(best).toLocaleString('tr')}</b> &middot; Yutulan gezegen: <b>${eaten}</b>${best>record?'<br><b>Yeni rekor!</b>':''}`;
     saveRecord(); $('topbtns').style.display='none';
-    $('dead').style.display='flex'; boostBtn.style.display='none'; blip(120,.5,.08); shake=1; }
+    $('dead').style.display='flex'; boostBtn.style.display='none'; dashBtn.style.display='none'; blip(120,.5,.08); shake=1; }
   else { b.respawn = rand(1.5,4); if(a.isPlayer){ eaten++; toast(`${b.name} parçalandı!`, '#ffd76a'); blip(420,.35,.1,.35); shake=.6; } }
 }
 const o_r = o => o.r*.8;
@@ -666,7 +675,8 @@ function botThink(b){
   b.boosting=false;
   if(threat){ b.targetA=Math.atan2(b.pos.x-threat.pos.x,b.pos.z-threat.pos.z);
     b.boosting = b.mass>20 && td<b.r*3+o_r(threat)+6 && Math.random()<.4; }
-  else if(prey){ b.targetA=Math.atan2(prey.pos.x-b.pos.x,prey.pos.z-b.pos.z); b.boosting = b.mass>40 && pd<b.r*6 && Math.random()<.6; }
+  else if(prey){ b.targetA=Math.atan2(prey.pos.x-b.pos.x,prey.pos.z-b.pos.z); b.boosting = b.mass>40 && pd<b.r*6 && Math.random()<.6;
+    if(pd<b.r*5+prey.r && Math.abs(wrapA(b.targetA-b.a))<.25 && Math.random()<.2) tryDash(b); }
   else { let bestS=1e9, t=null;
     for(let i=0;i<N_AST;i++){ const a=ast[i]; if(!a.alive||a.cap||a.r>b.r*.7) continue;
       const dx=a.x-b.pos.x, dz=a.z-b.pos.z; const d2=dx*dx+dz*dz; if(d2>bestS*400) continue;
@@ -679,17 +689,31 @@ function baseSpeed(e){
   if(e.isPlayer) return speedOf(e.r);
   return speedOf(WORLD.r)*.8*(e.r>WORLD.r*3.3 ? .3 : Math.min(1, Math.pow(WORLD.r/e.r,.3)));
 }
+// Atılma: kütlenin %8'ini arkaya püskürtüp kısa süre çok hızlı ileri fırlarsın (agar.io'daki bölünmenin karşılığı)
+const DASH_COST=.08, DASH_TIME=.45, DASH_CD=3, DASH_MULT=3.6;
+function tryDash(e){
+  if(!e.alive || e.dashCd>0 || e.mass<20) return false;
+  const loss=e.mass*DASH_COST, fx=Math.sin(e.a), fz=Math.cos(e.a); e.mass-=loss; e.dashT=DASH_TIME; e.dashCd=DASH_CD; e.boosting=false;
+  for(let q=0;q<3;q++){ const sx=rand(-.5,.5), sp=speedOf(e.r)*.5;
+    dropDebris(e.pos.x-fx*(e.r*1.3)+fz*sx*e.r, e.pos.z-fz*(e.r*1.3)-fx*sx*e.r, Math.max(1,loss*.8/3), -fx*sp+fz*sx*sp, -fz*sp-fx*sx*sp, 1.2, true); }
+  burst(e.pos.x-fx*e.r, 0, e.pos.z-fz*e.r, 40, e.r*4+10, e.r*.45+.3, .5,.8,1, .7);
+  if(e.isPlayer){ blip(220,.3,.09,3); shake=.5; }
+  return true;
+}
 function moveEntity(e, dt){
+  if(e.dashCd>0) e.dashCd-=dt;
   if(e.boosting && e.mass<=START_MASS*1.25) e.boosting=false;
   const giant = !e.isPlayer && e.r>WORLD.r*3.3;
   if(giant) e.boosting=false;
-  const sp=baseSpeed(e)*(e.boosting ? (e.isPlayer?1.9:1.5) : 1);
+  let sp=baseSpeed(e)*(e.boosting ? (e.isPlayer?1.9:1.5) : 1);
+  if(e.dashT>0){ e.dashT-=dt; sp=baseSpeed(e)*DASH_MULT; if(Math.random()<.6) burst(e.pos.x, 0, e.pos.z, 2, e.r*1.5, e.r*.4+.2, .5,.8,1, .5); }
   const fx=Math.sin(e.a), fz=Math.cos(e.a);
   e.pos.x+=fx*sp*dt; e.pos.z+=fz*sp*dt;
   if(e.boosting){ const loss=Math.max(1.2,e.mass*.035)*dt; e.mass-=loss; e.debris+=loss*.8;
     const chunk=Math.max(1,e.mass*.012);
     if(e.debris>=chunk){ dropDebris(e.pos.x-fx*(e.r+1), e.pos.z-fz*(e.r+1), e.debris, -fx*4+rand(-2,2), -fz*4+rand(-2,2)); e.debris=0; } }
 }
+const decayRate = t => .0015+.0006*t; // saniyede kütlenin oranı
 const EX=new Float32Array(N_BOTS+1), EZ=new Float32Array(N_BOTS+1), ER=new Float32Array(N_BOTS+1), EI=new Int16Array(N_BOTS+1);
 function step(dt){
   // etkin bölge oyuncuyu izler
@@ -796,6 +820,8 @@ function step(dt){
   // boyut / evrim
   for(const e of ents){ if(!e.alive) continue;
     if(!e.isPlayer && e.mass>botCap) e.mass=botCap; // botlar oyuncunun birkaç aşama üstünü geçemez
+    // kütle erimesi: büyüdükçe hızlanır; bulunduğun aşamanın altına düşürmez, göktaşında yoktur
+    if(e.type>=1){ const fl=STAGES[e.type].min; if(e.mass>fl) e.mass=Math.max(fl, e.mass-e.mass*decayRate(e.type)*dt); }
     const full=radiusOf(e.mass);
     if(e.leaving){ e.r-=e.r*Math.min(1,dt*3); if(e.r<full*.06){ respawnBot(e); continue; } }
     else e.r+=(full-e.r)*Math.min(1,dt*5);
@@ -901,7 +927,8 @@ function updateHud(dt){
   hudT-=dt; if(hudT>0) return; hudT=.2;
   const live=state==='play';
   $('stats').style.display = live?'block':'none';
-  if(live){ const s=player.type<0?0:player.type; $('stage').textContent=STAGES[s].name; $('mass').textContent='Kütle: '+Math.floor(player.mass);
+  if(live){ const s=player.type<0?0:player.type; $('stage').textContent=STAGES[s].name; $('mass').textContent='Kütle: '+Math.floor(player.mass).toLocaleString('tr')+(s>=1 && player.mass>STAGES[s].min ? '  (erime −'+(player.mass*decayRate(s)).toFixed(player.mass<2000?1:0)+'/sn)' : '');
+    { const cd=player.dashCd>0; $('dashInfo').textContent = player.mass<20 ? 'Atılma: 20 kütle gerekir' : cd ? 'Atılma: '+player.dashCd.toFixed(1)+' sn' : 'Atılma hazır'; dashBtn.classList.toggle('cd', cd||player.mass<20); }
     const nx=STAGES[s+1]; if(nx){ $('barfill').style.width=Math.max(0,Math.min(100,(player.mass-STAGES[s].min)/(nx.min-STAGES[s].min)*100))+'%'; $('next').textContent='Sonraki: '+nx.name+' ('+nx.min+')'; }
     else if(!won){ $('barfill').style.width=Math.max(0,Math.min(100,(player.mass-STAGES[s].min)/(GOAL-STAGES[s].min)*100))+'%'; $('next').textContent='Hedef: evreni yut ('+GOAL.toLocaleString('tr')+')'; }
     else { $('barfill').style.width='100%'; $('next').textContent='Evreni yuttun'; } }
