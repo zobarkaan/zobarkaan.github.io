@@ -713,8 +713,8 @@ function botThink(b){
   let threat=null, td=1e9, prey=null, pd=1e9;
   for(const o of ents){ if(o===b||!o.alive) continue;
     const d=Math.hypot(o.pos.x-b.pos.x,o.pos.z-b.pos.z);
-    if(o.r>b.r*1.12){ const dd=d-o.r; if(dd<b.r*5+o.r*1.5+14 && dd<td){ td=dd; threat=o; } }
-    else if(b.r>o.r*1.12 && o.r>b.r*.3){ if(d<b.r*9+50 && d<pd){ pd=d; prey=o; } } }
+    if(eats(o,b)){ const dd=d-o.r; if(dd<b.r*5+o.r*1.5+14 && dd<td){ td=dd; threat=o; } }
+    else if(eats(b,o) && o.r>b.r*.3){ if(d<b.r*9+50 && d<pd){ pd=d; prey=o; } } }
   b.boosting=false;
   if(threat){ b.targetA=Math.atan2(b.pos.x-threat.pos.x,b.pos.z-threat.pos.z);
     b.boosting = b.mass>20 && td<b.r*3+o_r(threat)+6 && Math.random()<.4; }
@@ -743,6 +743,11 @@ function peerCrash(a,b,d){
     const vx=Math.sin(e.a), vz=Math.cos(e.a), dn=vx*sx+vz*sz; if(dn<0){ e.a=Math.atan2(vx-2*dn*sx, vz-2*dn*sz); e.targetA=e.a; }
     if(e.isPlayer){ toast('Çarpışma! −'+Math.max(1,Math.floor(loss))+' kütle', '#ff8a6a'); blip(150,.3,.1,.5); shake=1; } }
   impactFx(cx, cz, Math.min(a.r,b.r)*.8);
+}
+// Kim kimi yer: çapı %12 büyük olan yer. Yıldız ve kara delikte çap az büyüdüğü için kütle de sayılır; kara delik, kara delik olmayan her şeyi yutar
+function eats(a,b){
+  if(b.type===7 && a.type<7) return false;
+  return a.r>b.r*1.12 || (a.type===7 && b.type<7) || (a.type>=6 && a.mass>b.mass*1.5);
 }
 // Atılma: kütlenin %8'ini arkaya püskürtüp kısa süre çok hızlı ileri fırlarsın (agar.io'daki bölünmenin karşılığı)
 const DASH_COST=.08, DASH_TIME=.45, DASH_CD=3, DASH_MULT=3.6;
@@ -860,14 +865,15 @@ function step(dt){
       if(dx0>gr||dx0<-gr) continue;
       const d=Math.hypot(dx0,a.pos.z-b.pos.z);
       if(d>gr) continue;
-      if(d>rr && hi.r>lo.r*1.12 && !(lo.shield>0) && !(hi.shield>0)){
+      if(d>rr && eats(hi,lo) && !(lo.shield>0) && !(hi.shield>0)){
         const fall=1-(d-hi.r)/(gr-hi.r), k=(hi.isPlayer?.6:.4)*(hi.type===7?1:hi.type===6?.8:.6)*fall*baseSpeed(lo)*dt/d; // oyuncuya karşı zayıf: kaçılabilir
         lo.pos.x+=(hi.pos.x-lo.pos.x)*k; lo.pos.z+=(hi.pos.z-lo.pos.z)*k; }
       if(d>rr) continue;
       // kalkanlı gezegen ne yenir ne yer
       if(a.shield>0||b.shield>0){ shieldTouch=true; continue; }
       const big=a.r>=b.r?a:b, small=big===a?b:a;
-      if(big.r>small.r*1.12){ if(d<big.r+small.r*.4) eatPlanet(big,small); }
+      if(eats(big,small)){ if(d<big.r+small.r*.4) eatPlanet(big,small); }
+      else if(eats(small,big)){ if(d<big.r+small.r*.4) eatPlanet(small,big); }
       else { const push=(rr-d)/2/(d+.001); const dx=dx0*push, dz=(a.pos.z-b.pos.z)*push;
         a.pos.x+=dx; a.pos.z+=dz; b.pos.x-=dx; b.pos.z-=dz; a.bump=.6; b.bump=.6;
         if(!(a.hitCd>0) && !(b.hitCd>0)) peerCrash(a,b,d); }
@@ -967,8 +973,8 @@ function updateScene(dt, t){
     if(e.label){
       const show = d<WORLD.AR*1.1 && px>1.5; e.label.visible=show;
       if(show){ const k=d*.026/e.r; e.label.scale.set(3.2*k,.8*k,1); e.label.position.y=1.12+.5*k; // ekranda sabit boy
-        e.label.material.color.copy(!playing ? COL_WHITE : player.r>e.r*1.12 ? COL_EAT : e.r>player.r*1.12 ? COL_DANGER : COL_PEER); }
-      if(playing && e.r>player.r*1.12 && e.r<=player.r*3.3){ const g=Math.hypot(e.pos.x-player.pos.x,e.pos.z-player.pos.z)-e.r;
+        e.label.material.color.copy(!playing ? COL_WHITE : eats(player,e) ? COL_EAT : eats(e,player) ? COL_DANGER : COL_PEER); }
+      if(playing && eats(e,player) && e.r<=player.r*3.3){ const g=Math.hypot(e.pos.x-player.pos.x,e.pos.z-player.pos.z)-e.r;
         if(g<player.r*14+120 && g<thD){ thD=g; threat=e; } }
     }
   }
@@ -1006,7 +1012,7 @@ function updateHud(dt){
   mctx.strokeStyle='#4cc9ff88'; mctx.lineWidth=2; mctx.beginPath(); mctx.arc(W/2,W/2,R,0,6.283); mctx.stroke();
   for(const e of list){ const x=W/2-(e.pos.x-WORLD.c.x)/WORLD.AR*R, y=W/2-(e.pos.z-WORLD.c.z)/WORLD.AR*R;
     if(Math.hypot(x-W/2,y-W/2)>R) continue; // ekrandaki yönle uyumlu olsun diye x ters
-    mctx.fillStyle = e.isPlayer?'#fff':(player.alive&&e.r>player.r*1.12?'#ff6a6a':(player.alive&&player.r>e.r*1.12?'#7dff9a':'#ffd76a'));
+    mctx.fillStyle = e.isPlayer?'#fff':(player.alive&&eats(e,player)?'#ff6a6a':(player.alive&&eats(player,e)?'#7dff9a':'#ffd76a'));
     mctx.beginPath(); mctx.arc(x,y,Math.max(2.5,e.r/WORLD.AR*R),0,6.283); mctx.fill();
     if(e.isPlayer){ mctx.strokeStyle='#fff'; mctx.beginPath(); mctx.moveTo(x,y); mctx.lineTo(x-Math.sin(e.a)*16,y-Math.cos(e.a)*16); mctx.stroke(); } }
 }
