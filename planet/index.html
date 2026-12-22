@@ -377,9 +377,9 @@ function applyType(e){
 }
 function botMass(){
   const k=Math.random();
-  // %62 av, %28 dengi, %10 uzak dev. Devler oyuncunun en çok birkaç aşama üstünde olur:
+  // %48 av, %30 dengi (çoğu biraz büyük), %12 avcı, %10 uzak dev. Devler oyuncunun en çok birkaç aşama üstünde olur:
   // küçükken tepende yıldız ya da kara delik belirmez.
-  const f = k<.62 ? Math.exp(rand(-2.2,-.5)) : k<.90 ? Math.exp(rand(-.4,.4)) : Math.exp(rand(3,5.5));
+  const f = k<.48 ? Math.exp(rand(-2.2,-.5)) : k<.78 ? Math.exp(rand(-.3,.8)) : k<.90 ? Math.exp(rand(1,2.2)) : Math.exp(rand(3,5.5));
   const cap = STAGES[Math.min(stageOf(WORLD.mass)+3, STAGES.length-1)].min*.9;
   return Math.max(5, Math.min(WORLD.mass*f, Math.max(cap*rand(.35,1), WORLD.mass*1.5)));
 }
@@ -440,12 +440,12 @@ function respawnAst(a, noFeed){
   // yarısı bir gezegenin çevresinde ve onun boyutuna göre doğar: her ölçekte yiyecek bulunur
   if(!noFeed && ents.length && Math.random()<.5){ const e = (ents[0].alive && Math.random()<.5) ? ents[0] : ents[Math.random()*ents.length|0];
     if(e && e.alive){ const an = e.isPlayer ? Math.PI/2-e.a+rand(-1.3,1.3) : rand(0,6.283), d = e.isPlayer ? e.r*rand(28,60)+45 : e.r*rand(7,45)+10;
-      placeAst(a, e.pos.x+Math.cos(an)*d, e.pos.z+Math.sin(an)*d, Math.max(1,e.mass*Math.exp(rand(-6.5,-2.8)))); return; } }
+      placeAst(a, e.pos.x+Math.cos(an)*d, e.pos.z+Math.sin(an)*d, Math.max(1,e.mass*Math.exp(rand(-7,-3.7)))); return; } }
   const b = Math.random()<.6 ? ast[Math.random()*ast.length|0] : null; // kümelenme: başka bir kayanın yanına
   if(b && b!==a && b.alive && Math.hypot(b.x-WORLD.c.x,b.z-WORLD.c.z)<WORLD.AR){
     const sp=rand(25,160)*(1+WORLD.r*.05), g=()=>(Math.random()+Math.random()+Math.random()-1.5)*sp; x=b.x+g(); z=b.z+g(); }
   else { const an=rand(0,6.283), d=Math.sqrt(Math.random())*WORLD.AR; x=WORLD.c.x+Math.cos(an)*d; z=WORLD.c.z+Math.sin(an)*d; }
-  placeAst(a, x, z, Math.random()<.5 ? Math.exp(Math.pow(Math.random(),2.4)*8.3) : Math.max(1, WORLD.mass*Math.exp(rand(-7,-2.5))));
+  placeAst(a, x, z, Math.random()<.5 ? Math.exp(Math.pow(Math.random(),2.4)*8.3) : Math.max(1, WORLD.mass*Math.exp(rand(-7.5,-3.5))));
 }
 for(let i=0;i<N_AST;i++){
   const a={ i, rx:rand(0,6.283), ry:rand(0,6.283), rz:rand(0,6.283), sp:rand(-.6,.6), sx:rand(.75,1.25), sy:rand(.7,1.1), sz:rand(.75,1.25) };
@@ -575,11 +575,11 @@ function startGame(){
   paused=false; won=false; playTime=0; applyVolume();
   const f0=menuFocus(); WORLD.c.x=f0.pos.x; WORLD.c.z=f0.pos.z; WORLD.mass=START_MASS; WORLD.r=radiusOf(START_MASS); WORLD.AR=1300+WORLD.r*75;
   for(const b of ents) if(!b.isPlayer){ b.alive=false; }
-  spawn(player, START_MASS, true); player.shield=10; best=START_MASS; eaten=0;
+  spawn(player, START_MASS, true); player.shield=8; best=START_MASS; eaten=0;
   for(const b of ents) if(!b.isPlayer) respawnBot(b);
   freeAst.length=0; for(const a of ast) respawnAst(a, true);
   for(let n=0;n<110;n++){ const a=ast[n], an=rand(0,6.283), d=rand(6,140); placeAst(a, player.pos.x+Math.cos(an)*d, player.pos.z+Math.sin(an)*d, Math.exp(Math.pow(Math.random(),2)*2.2)); }
-  toast('10 sn koruma kalkanı', '#9fe8ff');
+  toast('8 sn koruma kalkanı', '#9fe8ff');
   const h=$('hint'); h.innerHTML = isTouch
     ? 'Gezegenin <b>hep ileri</b> gider.<br>Ekrana bas, parmağını <b>sola / sağa</b> kaydırarak dön. <b>HIZ</b> ile hızlan.'
     : 'Gezegenin <b>hep ileri</b> gider.<br><b>Fareyi</b> gitmek istediğin yere götür (ya da <b>A / D</b>). Hızlanmak için <b>tıkla</b> ya da <b>Boşluk</b>.';
@@ -598,12 +598,13 @@ function scatter(e){
   for(let i=0;i<n;i++){ const an=rand(0,6.283), sp=rand(3,10)+e.r; dropDebris(e.pos.x+Math.cos(an)*e.r*.6, e.pos.z+Math.sin(an)*e.r*.6, Math.max(1,share/n), Math.cos(an)*sp, Math.sin(an)*sp); }
 }
 function eatPlanet(a,b){
-  a.mass += b.mass*.7; b.alive=false; b.group.visible=false; scatter(b);
+  a.mass += b.mass*.45; b.alive=false; b.group.visible=false; scatter(b);
   if(b.isPlayer){ killer=a.name; state='dead'; $('deadmsg').innerHTML=`<b>${a.name}</b> seni yuttu.<br>En yüksek kütle: <b>${Math.floor(best).toLocaleString('tr')}</b> &middot; Yutulan gezegen: <b>${eaten}</b>${best>record?'<br><b>Yeni rekor!</b>':''}`;
     saveRecord(); $('topbtns').style.display='none';
     $('dead').style.display='flex'; boostBtn.style.display='none'; blip(120,.5,.08); }
   else { b.respawn = rand(1.5,4); if(a.isPlayer){ eaten++; toast(`${b.name} yutuldu!`, '#ffd76a'); blip(420,.35,.1,.35); a.flash=.5; } }
 }
+const o_r = o => o.r*.8;
 function botThink(b){
   if(b.r>WORLD.r*3.3){ b.boosting=false; if(Math.random()<.05) b.targetA=rand(0,6.283); return; } // dev: sadece süzülür
   if(b.bump>0){ if(!b.bumpDir) b.bumpDir=Math.random()<.5?1.3:-1.3; b.targetA=b.a+b.bumpDir; b.boosting=false; return; } // takıldıysa etrafından dolan
@@ -611,12 +612,12 @@ function botThink(b){
   let threat=null, td=1e9, prey=null, pd=1e9;
   for(const o of ents){ if(o===b||!o.alive) continue;
     const d=Math.hypot(o.pos.x-b.pos.x,o.pos.z-b.pos.z);
-    if(o.r>b.r*1.12){ const dd=d-o.r; if(dd<b.r*3.5+14 && dd<td){ td=dd; threat=o; } }
+    if(o.r>b.r*1.12){ const dd=d-o.r; if(dd<b.r*5+o.r*1.5+14 && dd<td){ td=dd; threat=o; } }
     else if(b.r>o.r*1.12 && o.r>b.r*.3){ if(d<b.r*9+50 && d<pd){ pd=d; prey=o; } } }
   b.boosting=false;
   if(threat){ b.targetA=Math.atan2(b.pos.x-threat.pos.x,b.pos.z-threat.pos.z);
-    b.boosting = b.mass>30 && td<b.r*2+6 && Math.random()<.35; }
-  else if(prey){ b.targetA=Math.atan2(prey.pos.x-b.pos.x,prey.pos.z-b.pos.z); b.boosting = b.mass>60 && pd<b.r*5 && Math.random()<.4; }
+    b.boosting = b.mass>20 && td<b.r*3+o_r(threat)+6 && Math.random()<.65; }
+  else if(prey){ b.targetA=Math.atan2(prey.pos.x-b.pos.x,prey.pos.z-b.pos.z); b.boosting = b.mass>40 && pd<b.r*6 && Math.random()<.6; }
   else { let bestS=1e9, t=null;
     for(let i=0;i<N_AST;i++){ const a=ast[i]; if(!a.alive||a.r>b.r*.9) continue;
       const dx=a.x-b.pos.x, dz=a.z-b.pos.z; const d2=dx*dx+dz*dz; if(d2>bestS*400) continue;
@@ -628,7 +629,7 @@ function moveEntity(e, dt){
   if(e.boosting && e.mass<=START_MASS*1.25) e.boosting=false;
   const giant = !e.isPlayer && e.r>WORLD.r*3.3;
   if(giant) e.boosting=false;
-  const sp=speedOf(e.r)*(e.boosting?1.9:1)*(e.isPlayer?1:giant?.25:.72);
+  const sp=speedOf(e.r)*(e.boosting?1.9:1)*(e.isPlayer?1:giant?.25:.88);
   const fx=Math.sin(e.a), fz=Math.cos(e.a);
   e.pos.x+=fx*sp*dt; e.pos.z+=fz*sp*dt;
   if(e.boosting){ const loss=Math.max(1.2,e.mass*.035)*dt; e.mass-=loss; e.debris+=loss*.8;
