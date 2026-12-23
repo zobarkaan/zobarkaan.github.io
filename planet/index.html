@@ -510,11 +510,12 @@ function applyType(e){
   return grew;
 }
 function botMass(){
-  if(mode==='hayatta' && VIEW.on) return WORLD.mass*Math.exp(Math.random()<.85 ? rand(.5,2) : rand(3,4.5)); // hayatta kalma: herkes senden büyük
+  if(mode==='hayatta' && VIEW.on && Math.random()<.7) return WORLD.mass*Math.exp(Math.random()<.85 ? rand(.5,2) : rand(3,4.5)); // hayatta kalma: çoğu senden büyük
   const k=Math.random();
   // %48 av, %30 dengi (çoğu biraz büyük), %12 avcı, %10 uzak dev. Devler oyuncunun en çok birkaç aşama üstünde olur:
   // küçükken tepende yıldız ya da kara delik belirmez.
-  const f = k<.48 ? Math.exp(rand(-2.2,-.5)) : k<.78 ? Math.exp(rand(-.3,.8)) : k<.90 ? Math.exp(rand(1,2.2)) : Math.exp(rand(3,5.5));
+  const st=stageOf(WORLD.mass), dust = st>=2 && Math.random()<.45; // büyüdükçe avların yarısı yanında toz gibi kalır
+  const f = k<.48 ? Math.exp(dust ? rand(-2.5-st*.8,-3) : rand(-2.2,-.5)) : k<.78 ? Math.exp(rand(-.3,.8)) : k<.90 ? Math.exp(rand(1,2.2)) : Math.exp(rand(3,5.5));
   const cap = STAGES[Math.min(stageOf(WORLD.mass)+3, STAGES.length-1)].min*.9;
   return Math.max(5, Math.min(WORLD.mass*f, Math.max(cap*rand(.35,1), WORLD.mass*rand(1.5,4))));
 }
@@ -726,7 +727,7 @@ function stepHazards(dt){
 // ---------- modlar ve günlük kurallar ----------
 const MODES = { klasik:'Klasik', zaman:'Zamana Karşı', hayatta:'Hayatta Kalma', gunluk:'Günlük Evren' };
 const MODE_INFO = { klasik:'Büyü, rakipleri geç, son düşmanı yut.', zaman:'3 dakikada ulaşabildiğin en yüksek kütle.',
-  hayatta:'Büyüyemezsin, herkes senden büyük. Ne kadar dayanırsın?', gunluk:'' };
+  hayatta:'Etrafındakilerin çoğu senden büyük ve gittikçe hızlanıyor. Büyü, kaç, ne kadar dayanırsın?', gunluk:'' };
 let mode = MODES[store.get('kozmik_mode')] ? store.get('kozmik_mode') : 'klasik';
 const today = new Date().toISOString().slice(0,10);
 const DAILY_RULES = [['haz','çift antimadde'],['decay','hızlı erime'],['pu','bol güçlendirme'],['riv','hızlı rakipler'],['evt','sık olaylar'],['rock','zengin kayalar']];
@@ -778,7 +779,7 @@ function takePU(p){ p.alive=false; p.g.visible=false; p.wait=rand(8,18); const k
   toast(PU[k][0]+'!', '#'+PU[k][1].toString(16).padStart(6,'0')); misAdd('pu');
 }
 function stepPickups(dt){
-  const playing=state==='play' && player.alive, want = playing && mode!=='hayatta' ? (rule('pu') ? 6 : 3) : 0;
+  const playing=state==='play' && player.alive, want = playing ? (rule('pu') ? 6 : 3) : 0;
   for(const k in puT) if(puT[k]>0) puT[k]-=dt;
   for(let i=0;i<N_PU;i++){ const p=pickups[i];
     if(!p.alive){ if(i<want){ p.wait-=dt; if(p.wait<=0) spawnPU(p); } continue; }
@@ -835,7 +836,7 @@ function newMission(){ let m; do{ m=MISSIONS[Math.random()*MISSIONS.length|0]; }
 function misAdd(k, v=1){ if(!mis || mis.k!==k) return; mis.p = k==='combo' ? Math.max(mis.p,v) : mis.p+v; if(mis.p>=mis.n) misComplete(); }
 function misComplete(){ const rw=Math.max(5,player.mass*.08); player.mass+=rw; misDone++; mis=null; misWait=5;
   toast('Görev tamam! +'+Math.floor(rw).toLocaleString('tr')+' kütle', '#7dff9a'); blip(523,.25,.08); setTimeout(()=>blip(784,.3,.07),110); }
-function stepMissions(dt){ if(state!=='play' || !player.alive || mode==='hayatta') return;
+function stepMissions(dt){ if(state!=='play' || !player.alive) return;
   if(comboT>0){ comboT-=dt; if(comboT<=0) comboN=0; }
   if(!mis){ misWait-=dt; if(misWait<=0) newMission(); return; }
   if(mis.k==='grow'){ mis.p=(player.mass/mis.base-1)*100; if(mis.p>=mis.n) misComplete(); }
@@ -1042,7 +1043,7 @@ function startGame(){
   const f0=menuFocus(); WORLD.c.x=f0.pos.x; WORLD.c.z=f0.pos.z; WORLD.mass=START_MASS; WORLD.r=radiusOf(START_MASS); WORLD.AR=1300+WORLD.r*75;
   for(const b of ents) if(!b.isPlayer){ b.alive=false; b.group.visible=false; b.dieT=0; }
   for(const h of hazards){ h.alive=false; h.g.visible=false; h.wait=rand(0,6); }
-  const m0 = mode==='hayatta' ? 40 : START_MASS; WORLD.mass=m0; WORLD.r=radiusOf(m0);
+  const m0 = START_MASS; WORLD.mass=m0; WORLD.r=radiusOf(m0);
   spawn(player, m0, true); player.shield = mode==='hayatta' ? 5 : 12; best=m0; eaten=0; rivalKills=0; bossOn=false; tipI=0; camZoom=1;
   player.guard=0; puT.mag=puT.spd=puT.dbl=0; abilCd=0; abilT=0; trail.length=0; mis=null; misWait=8; misDone=0; comboN=0; comboT=0; evT=50; evMark=null; slowT=0; evoT=0;
   for(const p of pickups){ p.alive=false; p.g.visible=false; p.wait=rand(4,12); } for(const e of ents) e.nova=0, e.slow=0;
@@ -1130,7 +1131,7 @@ function baseSpeed(e){
   const sl = e.slow>0 ? .35 : 1;
   if(e.titan){ const k=Math.max(0,Math.min(1,((dP(e)-e.r)/WORLD.r-40)/120)); return speedOf(WORLD.r)*(.45+1.45*k)*sl; } // uzaktayken hızla yaklaşır, yanındayken ağırdır: kaçılabilir
   if(mode==='hayatta' && VIEW.on) return speedOf(WORLD.r)*Math.min(1.3, .9+playTime/120)*sl; // gittikçe hızlanırlar
-  return speedOf(WORLD.r)*.8*sl*(e.r>WORLD.r*3.3 ? .3 : Math.min(1, Math.pow(WORLD.r/e.r,.3)));
+  return speedOf(WORLD.r)*.8*sl*Math.max(.3, Math.min(1, Math.pow(WORLD.r/e.r,.55))); // büyük olan belirgin şekilde yavaştır
 }
 // Aynı boydaki iki gezegen çarpışınca ikisi de parça kaybeder ve birbirinden seker
 function peerCrash(a,b,d){
@@ -1316,7 +1317,6 @@ function step(dt){
     e.flash=Math.max(0,e.flash-dt*1.2); if(e.hitCd>0) e.hitCd-=dt;
   }
   if(player.alive && state==='play'){
-    if(mode==='hayatta') player.mass=Math.min(player.mass,40); // büyüyemezsin
     if(mode==='zaman' && playTime>=180){ killer=''; gameOver('SÜRE DOLDU', 'Üç dakika bitti.'); blip(262,.5,.08); }
     if(rivalShare && !rivalShare.beaten && rivalShare.m===mode && score()>rivalShare.s){ rivalShare.beaten=true; toast(rivalShare.n+' geride kaldı!', '#7dff9a'); blip(523,.3,.08); } }
   if(player.alive){ best=Math.max(best,player.mass);
