@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Kozmik Obur</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#02030a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="claude:search" content="Kozmik Obur, tarayıcıda oynanan 3D bir uzay oyunu. Oyuncu küçük bir göktaşı olarak başlar, asteroitleri yiyerek büyür, sekiz aşamada gezegen, yıldız ve kara deliğe evrimleşir ve kendinden küçük bot gezegenleri yutar. Gezegeni arkadan izleyen kamera, nebula arka planı ve kodla üretilmiş gezegen dokuları vardır. Agar ve slither tarzı bir büyüme oyunu.">
 <style>
   @font-face{font-family:Oxanium;font-weight:400 800;font-display:swap;src:url(oxanium-latin-ext.woff2) format('woff2');
@@ -118,7 +124,7 @@
       <b>Amaç:</b> büyü, evrimleş, sıralamada rakipleri geç, kara delik olup son düşmanı yut.<br>
       <b>İsim renkleri:</b> <i style="color:#7dff9a">yeşil</i> yiyebilirsin · <i style="color:#ffd76a">sarı</i> dengin, çarpışırsınız · <i style="color:#ff6a6a">kırmızı</i> seni yer, kaç · <i style="color:#c59bff">mor</i> dev, yavaştır ama dokunma.<br>
       <b>Kayalar:</b> küçükler yörüngene girip sana yapışır. Senden büyük kayaya çarparsan parça kaybedersin.<br>
-      <b>Devler</b> (Leviathan, Behemoth, Golyat): senin onlarca katı büyüklükte, yavaş ama üstüne gelen gezegenler. Yenmezler. Ekranın kenarı kızarıyorsa çekim alanındasın: hızlanıp kaç.<br>
+      <b>Devler</b> (Leviathan, Behemoth, Golyat): senin onlarca katı büyüklükte, yavaş ama üstüne gelen gezegenler. Yenmezler. Ekranın kenarı kızarıyorsa çekim alanındasın: hızlanıp kaç. Halkalarında <b>altın kayalar</b> döner: çok kütle verir ama çekim alanının kıyısındadır.<br>
       <b>Antimadde düğümü</b> (mor dikenli küre): senden küçükse ve dokunursan patlarsın, kütlenin %40'ı etrafa saçılır. Ne kadar büyürsen o kadar çok çıkar.<br>
       <b>Güç</b> (Q ya da GÜÇ düğmesi): Kızıl Gezegen'den itibaren her aşamanın kendi gücü var: lav izi, kalkan, dondurma, fırtına, patlama dalgası, büyük çekim.<br>
       <b>Güçlendirmeler:</b> parlayan kristaller. Mavi mıknatıs, yeşil hız, sarı kalkan, turuncu çift kütle.<br>
@@ -547,6 +553,7 @@ function spawnTitan(b){
   b.a=Math.atan2(WORLD.c.x-b.pos.x, WORLD.c.z-b.pos.z); b.targetA=b.a; b.alive=true; b.boosting=false; b.debris=0; b.shield=0;
   b.leaving=false; b.away=false; b.crashWith=null; b.bump=0; b.bumpDir=0; b.hitCd=0; b.dashT=0; b.dashCd=0; b.dieT=0; b.hitI=0; b.slow=0; b.nova=0;
   b.life=playTime; b.side=Math.random()<.5?1:-1; b.aimed=false; b.warned=false; b.r=r*.04; b.type=-1; applyType(b); b.flash=0; b.group.visible=true;
+  if(b.type<6 && !b.ring.visible){ b.ring.visible=true; b.ringMat.uniforms.uRC1.value.setRGB(.62,.52,.36); b.ringMat.uniforms.uRC2.value.setRGB(.3,.26,.2); } // her devin halkası olur
 }
 function respawnBot(b){ if(b.titan){ b.alive=false; b.group.visible=false; b.respawn=rand(14,35); return; } if(!spawn(b, botMass(), false)){ b.alive=false; b.group.visible=false; b.respawn=1; } }
 
@@ -579,10 +586,17 @@ function astColor(i){
 }
 function placeAst(a, x, z, mass){
   a.x=x; a.z=z; a.y=rand(-.3,.3); a.mass=mass; a.r=radiusOf(mass); a.alive=true;
-  a.vx=0; a.vz=0; a.grace=0; a.cap=null; a.cr=a.br; a.cg=a.bg; a.cb=a.bb; a.vs=1;
+  a.vx=0; a.vz=0; a.grace=0; a.cap=null; a.cr=a.br; a.cg=a.bg; a.cb=a.bb; a.vs=1; a.ringOf=null;
 }
+let TITANS=null; // devler sonradan tanımlanır
 function respawnAst(a, noFeed){
   let x,z;
+  // devlerin halkasında altın kayalar döner: değerli ama çekim alanının kıyısında
+  if(!noFeed && TITANS && Math.random()<.14){ const t=TITANS[Math.random()*3|0];
+    if(t.alive && !t.away && t.r>WORLD.r*8 && Math.hypot(t.pos.x-WORLD.c.x,t.pos.z-WORLD.c.z)<WORLD.AR){
+      const ang=rand(0,6.283), d=rand(1.45,2.3);
+      placeAst(a, t.pos.x+Math.cos(ang)*t.r*d, t.pos.z+Math.sin(ang)*t.r*d, Math.max(2, WORLD.mass*Math.exp(rand(-4.6,-2.6))));
+      a.ringOf=t; a.ringA=ang; a.ringD=d; a.ringW=.22/Math.pow(d,1.5); a.cr=1; a.cg=.78; a.cb=.2; return; } }
   // yarısı bir gezegenin çevresinde ve onun boyutuna göre doğar: her ölçekte yiyecek bulunur
   if(!noFeed && ents.length && Math.random()<.5){ const e = (ents[0].alive && Math.random()<.5) ? ents[0] : ents[Math.random()*ents.length|0];
     if(e && e.alive){ const an = e.isPlayer ? Math.PI/2-e.a+rand(-1.3,1.3) : rand(0,6.283), d = e.isPlayer ? e.r*rand(28,60)+45 : e.r*rand(7,45)+10;
@@ -885,7 +899,7 @@ for(let i=0;i<N_BOTS;i++){ const b=makeEntity(names[i%names.length], false);
   if(i<N_RIV){ b.rival={ mass:rand(10,30), rate:rand(.008,.013), f:[.25,.4,.6,.9,1.3,1.9,2.7,4][i] }; b.respawn=rand(1,4); rivals.push(b); } else respawnBot(b); }
 const boss = makeEntity('Büyük Yutucu', false); boss.boss = true; // 1.000.000 kütlede uyanır
 const titans = []; for(const n of ['Leviathan','Behemoth','Golyat']){ const t=makeEntity(n, false); t.titan=true; t.respawn=rand(40,70); titans.push(t); }
-let dread=0;
+TITANS=titans; let dread=0;
 let bossOn=false, rivalKills=0;
 const rivalMass = b => b.alive ? b.mass : b.rival.mass;
 
@@ -1227,6 +1241,8 @@ function step(dt){
   const gainK = (puT.dbl>0 ? 2 : 1)*(rule('rock') ? 1.5 : 1);
   const cx0=WORLD.c.x, cz0=WORLD.c.z, lim2=(WORLD.AR*1.2)*(WORLD.AR*1.2), kv=Math.exp(-2*dt);
   for(let i=0;i<N_AST;i++){ const a=ast[i]; if(!a.alive) continue;
+    if(a.ringOf){ const t=a.ringOf; if(!t.alive || t.away || a.cap) a.ringOf=null;
+      else { a.ringA+=a.ringW*dt; a.x=t.pos.x+Math.cos(a.ringA)*t.r*a.ringD; a.z=t.pos.z+Math.sin(a.ringA)*t.r*a.ringD; } }
     if(a.cap){ // yakalanmış parça: gezegenin çevresinde dönerek alçalır, yüzeye değince kütle olur, sonra gömülür
       const e=a.cap;
       if(!e.alive) a.cap=null;
@@ -1496,6 +1512,8 @@ function frame(){
   requestAnimationFrame(frame);
 }
 frame();
+// ana ekrana eklenince çevrimdışı da çalışsın (gömülü çerçevede ve yerel dosyada atlanır)
+try { if('serviceWorker' in navigator && window.top===window && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{}); } catch(e){}
 window.__game={scene,titans,PROF,pickups,useAbility,startEvent,get mode(){return mode;},set mode(v){mode=v;},get mis(){return mis;},get combo(){return comboN;},get abil(){return {abilCd,abilT};},puT,hazards,ents,player,ast,startGame,renderer,rivals,boss,setLook,get bossOn(){return bossOn;},get won(){return won;},get state(){return state;},get quality(){return {prScale,frameEma,tuneOff};}};
 </script>
 </body>
