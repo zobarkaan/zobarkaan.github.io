@@ -63,6 +63,7 @@
   #how i{font-style:normal;font-weight:700}
   #topbtns{position:fixed;left:50%;top:10px;transform:translateX(-50%);display:none;gap:8px}
   #topbtns button{width:38px;height:38px;border-radius:50%;border:1px solid #6fe3ff66;background:#0a1830cc;color:var(--c);box-shadow:0 0 12px #2aa8ff33;font-size:15px;cursor:pointer;padding:0}
+  #vig{inset:0;background:radial-gradient(ellipse at center,#0000 40%,#b0000a99 100%);opacity:0}
   #warn{left:0;top:0;width:30px;height:36px;line-height:36px;text-align:center;color:#ff5a5a;font-size:30px;display:none;will-change:transform}
   #rec{font-size:13px;opacity:.75}
   @media (max-height:520px),(max-width:620px){
@@ -92,6 +93,7 @@
 <div id="toast" class="hud"></div>
 <div id="hint" class="hud"></div>
 <div id="joy"><div id="knob"></div></div>
+<div id="vig" class="hud"></div>
 <div id="warn" class="hud">&#9650;</div>
 <div id="topbtns"><button id="pauseBtn" title="Duraklat (P)">&#10073;&#10073;</button><button id="muteBtn" title="Ses (M)">&#9834;</button></div>
 <button id="boost">HIZ</button>
@@ -106,6 +108,7 @@
     <p>Küçük bir göktaşı olarak başla. Asteroitleri topla, büyü, evrimleş.<br>Senden küçük gezegenlere çarpıp parçala, parçalarını topla.<br>Senden büyük gezegen ve kayalara çarpma: parçalanırsın.</p>
     <input id="name" maxlength="14" placeholder="Gezegen adın">
     <button id="play">OYNA</button>
+    <p id="gpuWarn" style="display:none;color:#ffb35a;font-size:13px"></p>
     <p id="challenge"></p>
     <button class="sm" id="modeBtn"></button>
     <p id="modeInfo"></p>
@@ -115,6 +118,7 @@
       <b>Amaç:</b> büyü, evrimleş, sıralamada rakipleri geç, kara delik olup son düşmanı yut.<br>
       <b>İsim renkleri:</b> <i style="color:#7dff9a">yeşil</i> yiyebilirsin · <i style="color:#ffd76a">sarı</i> dengin, çarpışırsınız · <i style="color:#ff6a6a">kırmızı</i> seni yer, kaç · <i style="color:#c59bff">mor</i> dev, yavaştır ama dokunma.<br>
       <b>Kayalar:</b> küçükler yörüngene girip sana yapışır. Senden büyük kayaya çarparsan parça kaybedersin.<br>
+      <b>Devler</b> (Leviathan, Behemoth, Golyat): senin onlarca katı büyüklükte, yavaş ama üstüne gelen gezegenler. Yenmezler. Ekranın kenarı kızarıyorsa çekim alanındasın: hızlanıp kaç.<br>
       <b>Antimadde düğümü</b> (mor dikenli küre): senden küçükse ve dokunursan patlarsın, kütlenin %40'ı etrafa saçılır. Ne kadar büyürsen o kadar çok çıkar.<br>
       <b>Güç</b> (Q ya da GÜÇ düğmesi): Kızıl Gezegen'den itibaren her aşamanın kendi gücü var: lav izi, kalkan, dondurma, fırtına, patlama dalgası, büyük çekim.<br>
       <b>Güçlendirmeler:</b> parlayan kristaller. Mavi mıknatıs, yeşil hız, sarı kalkan, turuncu çift kütle.<br>
@@ -138,7 +142,7 @@
   </div>
 </div>
 <div id="paused" class="overlay">
-  <div class="card"><h1 style="font-size:34px">DURAKLATILDI</h1><button id="resume">DEVAM</button><button class="sm" id="lookBtn"></button><button class="sm gfx"></button></div>
+  <div class="card"><h1 style="font-size:34px">DURAKLATILDI</h1><button id="resume">DEVAM</button><button class="sm" id="lookBtn"></button><button class="sm gfx"></button><p id="fps" style="font-size:12px"></p></div>
 </div>
 <div id="win" class="overlay">
   <div class="card"><h1 style="font-size:36px">EVRENİN HÂKİMİ</h1><p id="winmsg"></p><button id="cont">DEVAM ET</button><button class="sm share">SKORU PAYLAŞ</button></div>
@@ -195,6 +199,9 @@ const LIGHT = new THREE.Vector3(.55,.45,.7).normalize();
 // Gerçek oranlara yakın yarıçaplar: Ay 0.27, Mars 0.53, Dünya 1, Neptün 3.9, Jüpiter 11.2 (Dünya = 10 birim).
 // Yıldız gerçekte Dünya'nın 109 katı; oynanabilirlik için 30 kata sıkıştırıldı.
 const RTAB = [[1,.55],[12,1.2],[40,2.7],[150,5.3],[600,10],[3000,39],[15000,112],[80000,300],[300000,420]];
+const massOfR = r => { if(r<=.55) return 1; // radiusOf'un tersi
+  for(let i=1;i<RTAB.length;i++){ const [m1,r1]=RTAB[i]; if(r<=r1){ const [m0,r0]=RTAB[i-1]; return m0*Math.pow(m1/m0, Math.log(r/r0)/Math.log(r1/r0)); } }
+  return 300000*Math.pow(r/420, 1/.33); };
 const radiusOf = m => {
   if(m<=1) return .55;
   for(let i=1;i<RTAB.length;i++){ const [m1,r1]=RTAB[i]; if(m<=m1){ const [m0,r0]=RTAB[i-1];
@@ -212,9 +219,15 @@ const wrapA = a => { while(a>Math.PI)a-=2*Math.PI; while(a<-Math.PI)a+=2*Math.PI
 // ---------- renderer ----------
 const canvas = document.getElementById('gl');
 let renderer;
-try { renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'}); }
+try { renderer = new THREE.WebGLRenderer({canvas, antialias:(devicePixelRatio||1)<=1, stencil:false, powerPreference:'high-performance'}); } // yüksek yoğunluklu ekranda kenar yumuşatma gereksiz
 catch(e){ const el=document.getElementById('err'); el.style.display='block'; el.textContent='WebGL başlatılamadı: '+e.message; throw e; }
-const BASE_PR = Math.min(devicePixelRatio||1, 2);
+// Ekran kartı yerine işlemciyle çizim yapılıyorsa (tarayıcıda donanım hızlandırma kapalı) oyun kaçınılmaz olarak kasar: haber ver.
+let softGL=false, gpuName='';
+try { const gl=renderer.getContext(), ex=gl.getExtension('WEBGL_debug_renderer_info'); gpuName=String(ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : '');
+  softGL=/swiftshader|llvmpipe|software|basic render/i.test(gpuName); } catch(e){}
+if(softGL){ const w=document.getElementById('gpuWarn'); w.style.display='block';
+  w.innerHTML='Tarayıcın ekran kartını kullanmıyor, oyun bu yüzden kasabilir.<br>Tarayıcı ayarlarında <b>donanım hızlandırmayı</b> aç ve tarayıcıyı yeniden başlat.'; }
+const BASE_PR = softGL ? 1 : Math.min(devicePixelRatio||1, 1.5);
 renderer.setPixelRatio(BASE_PR);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, .4, 200000);
@@ -227,14 +240,14 @@ function resize(){
 }
 addEventListener('resize', resize); resize();
 // Kare süresi uzarsa çözünürlüğü düşür, toparlanınca geri yükselt.
-let prScale=1, prMax=1, frameEma=16.7, prT=0, prRaiseT=-99, prStartEma=0, tuneOff=false;
+let prStuck=0, prScale=1, prMax=1, frameEma=16.7, prT=0, prRaiseT=-99, prStartEma=0, tuneOff=false;
 function tuneQuality(raw, T){
   frameEma += (raw*1000-frameEma)*.05; prT+=raw; if(prT<1 || tuneOff) return; prT=0;
   if(frameEma>21 && prScale>.5){
     if(prScale===1) prStartEma=frameEma;
     prScale=Math.max(.5, +(prScale-.1).toFixed(2)); if(T-prRaiseT<8) prMax=prScale;
     // düşürmek işe yaramıyorsa (ör. tarayıcı 30 kareye sabitlemiş) boşuna bulanıklaştırma
-    if(prScale<=.7 && frameEma>prStartEma-3){ prScale=1; prMax=1; tuneOff=true; }
+    if(prScale<=.5 && ++prStuck>=3 && frameEma>prStartEma-3){ prScale=1; prMax=1; tuneOff=true; } // en düşükte bile fark yoksa sorun çözünürlük değil
     renderer.setPixelRatio(BASE_PR*prScale);
   } else if(frameEma<17.6 && prScale<prMax && T-prRaiseT>4){
     prScale=Math.min(prMax, +(prScale+.05).toFixed(2)); prRaiseT=T; renderer.setPixelRatio(BASE_PR*prScale);
@@ -302,18 +315,17 @@ const dl = new THREE.DirectionalLight(0xfff0dc, 2.6); dl.position.copy(LIGHT); s
 // ---------- gezegen malzemeleri ----------
 const PLANET_VS = `varying vec3 vObj;varying vec3 vN;varying vec3 vW;
 void main(){vObj=position;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
-const PLANET_FS = `varying vec3 vObj;varying vec3 vN;varying vec3 vW;
-uniform float uType,uSeed,uTime,uFlash,uStarI,uHitI;uniform vec3 uLight,uTint,uC1,uC2,uC3,uK,uHitDir;uniform vec4 uStar;
-${NOISE_LOD}
+// Yüzey deseni pahalıdır (piksel başına yüzlerce gürültü örneği). Görünüm her değiştiğinde bir kez küp dokuya pişirilir;
+// oyun sırasında gezegen pikselleri yalnızca bu dokudan okunur. Yıldız ve kara delik canlı kalır (ucuz ve hareketli).
+const BAKE_FS = `varying vec3 vP;
+uniform float uType,uSeed;uniform vec3 uC1,uC2,uC3,uK;
+${NOISE}
 float craters(vec3 p,float sc){vec3 q=p*sc;vec3 i=floor(q);vec3 f=fract(q)-.5;float h=hash(i+uSeed);
   float d=length(f);float r=.18+.22*h;return step(.45,h)*(smoothstep(r,r*.75,d)*.5-smoothstep(r*1.25,r,d)*smoothstep(r*.8,r,d)*.35);}
 void main(){
-  vec3 N=normalize(vN),V=normalize(cameraPosition-vW);
-  vec3 p=normalize(vObj)+vec3(uSeed*3.1,uSeed*1.7,uSeed*5.3);
-  vec3 q=normalize(vObj);
-  float diff=max(dot(N,uLight),0.);
-  float ndv=max(dot(N,V),0.);
-  vec3 col;float emis=0.;float spec=0.;vec3 night=vec3(0.);vec3 glow=vec3(0.);
+  vec3 q=normalize(vP);
+  vec3 p=q+vec3(uSeed*3.1,uSeed*1.7,uSeed*5.3);
+  vec3 col;float ex=0.;
   if(uType<.5){ // göktaşı: K.x parıltı
     float n=fbm(p*3.5);col=mix(uC1,uC2,n);
     col*=1.-craters(q,4.)*1.2;col*=.75+.5*fbm(p*14.);
@@ -323,14 +335,14 @@ void main(){
     col=mix(col,uC3,smoothstep(.52,.62,fbm(p*1.6+9.))*.7);
     col*=1.-(craters(q,5.)+craters(q,9.)*.7)*uK.x;
     float cr=smoothstep(.035,.0,abs(fbm(p*3.+30.)-.5));col=mix(col,uC3*.7,cr*uK.y);
-  }else if(uType<2.5){ // kayalık gezegen: K.x kutup, K.y lav
+  }else if(uType<2.5){ // kayalık gezegen: K.x kutup, K.y lav (alfa = lav parlaması)
     float n=fbm(p*2.6);col=mix(uC1,uC2,n);
     col=mix(col,uC3,smoothstep(.5,.65,fbm(p*1.8+4.))*.75);
     float can=smoothstep(.03,.0,abs(fbm(p*2.+20.)-.5));col*=1.-can*.5;
     col*=.8+.4*fbm(p*12.);col*=1.-craters(q,7.)*.6;
     float cap=smoothstep(.78,.86,abs(q.y)+(fbm(p*6.)-.5)*.16);col=mix(col,vec3(.95,.93,.9),cap*uK.x);
-    glow=vec3(1.,.42,.08)*(can*1.8+smoothstep(.55,.72,fbm(p*4.+uTime*.02))*.9)*uK.y;
-  }else if(uType<3.5){ // yaşam gezegeni: K.x deniz seviyesi, K.y bulut, K.z buz
+    ex=(can*1.8+smoothstep(.55,.72,fbm(p*4.))*.9)*uK.y/2.7;
+  }else if(uType<3.5){ // yaşam gezegeni: K.x deniz seviyesi, K.y bulut, K.z buz (alfa: <.5 deniz parlaması, >.5 gece ışıkları)
     float h=fbm(p*2.2)+.12*fbm(p*9.);float sl=.5+uK.x;
     float land=smoothstep(sl,sl+.025,h);
     vec3 sea=mix(uC1,uC1*2.4+vec3(.02,.10,.12),smoothstep(sl-.18,sl,h));
@@ -339,17 +351,18 @@ void main(){
     ground=mix(ground,vec3(.9,.9,.92),smoothstep(sl+.16,sl+.24,h));
     col=mix(sea,ground,land);
     float cap=smoothstep(.80-uK.z,.88-uK.z,lat+(fbm(p*5.)-.5)*.18);col=mix(col,vec3(.96,.98,1.),cap);
-    spec=(1.-land)*(1.-cap);
-    night=vec3(1.,.72,.35)*land*(1.-cap)*smoothstep(.62,.72,noise(p*22.))*smoothstep(sl+.05,sl-.1,h);
-    float cl=min(1.,smoothstep(.58,.78,fbm(p*3.4+vec3(uTime*.012,0.,uTime*.006))+.15*fbm(p*11.))*uK.y);
-    col=mix(col,vec3(1.),cl*.8);spec*=1.-cl;night*=1.-cl;
+    float cl=min(1.,smoothstep(.58,.78,fbm(p*3.4)+.15*fbm(p*11.))*uK.y);
+    float spec=(1.-land)*(1.-cap)*(1.-cl);
+    float night=land*(1.-cap)*(1.-cl)*smoothstep(.62,.72,noise(p*22.))*smoothstep(sl+.05,sl-.1,h);
+    col=mix(col,vec3(1.),cl*.8);
+    ex=night>.02?.5+night*.5:spec*.49;
   }else if(uType<4.5){ // buz devi: K.x kuşak sıklığı
-    float w=fbm(p*2.+uTime*.01);
+    float w=fbm(p*2.);
     float b=fbm(vec3(p.x*.4,q.y*7.*uK.x+w*1.6,p.z*.4));
     col=mix(uC1,uC2,b);
     col=mix(col,uC3,smoothstep(.62,.75,fbm(vec3(p.x*1.5,q.y*14.*uK.x,p.z*1.5)+w))*.5);
-  }else if(uType<5.5){ // gaz devi: K.x kuşak, K.y leke, K.z türbülans
-    float w=fbm(p*3.+vec3(uTime*.015,0.,0.));
+  }else{ // gaz devi: K.x kuşak, K.y leke, K.z türbülans
+    float w=fbm(p*3.);
     float y=q.y*9.*uK.x+w*1.8*uK.z+fbm(p*8.)*.5;
     float b=sin(y)*.5+.5;float b2=sin(y*2.3+1.)*.5+.5;
     col=mix(uC1,uC2,b);
@@ -357,6 +370,32 @@ void main(){
     col=mix(col,uC2*1.05+.03,smoothstep(.6,.8,fbm(vec3(p.x*2.,q.y*20.,p.z*2.)))*.35);
     vec3 sp=q-normalize(vec3(.7,-.32,.63));float sd=length(sp*vec3(1.,2.1,1.));
     col=mix(col,uC3,smoothstep(.26,.12,sd+(w-.5)*.1)*uK.y);
+  }
+  gl_FragColor=vec4(sqrt(clamp(col,0.,1.)),clamp(ex,0.,1.)); // karekök: koyu tonlarda 8 bit basamaklanmasın
+}`;
+const bakeMat = new THREE.ShaderMaterial({ side:THREE.BackSide, blending:THREE.NoBlending,
+  vertexShader:`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`, fragmentShader:BAKE_FS,
+  uniforms:{ uType:{value:0}, uSeed:{value:0}, uC1:{value:new THREE.Color()}, uC2:{value:new THREE.Color()}, uC3:{value:new THREE.Color()}, uK:{value:new THREE.Vector3()} } });
+const bakeScene = new THREE.Scene(); bakeScene.add(new THREE.Mesh(new THREE.SphereGeometry(5,24,16), bakeMat));
+function bakeLook(e){ const u=e.mat.uniforms, b=bakeMat.uniforms;
+  if(!e.rt){ e.rt=new THREE.WebGLCubeRenderTarget((e.isPlayer||e.titan) ? 512 : (softGL||matchMedia('(pointer:coarse)').matches) ? 128 : 256, { generateMipmaps:true, minFilter:THREE.LinearMipmapLinearFilter }); e.cubeCam=new THREE.CubeCamera(.1,10,e.rt); }
+  b.uType.value=u.uType.value; b.uSeed.value=u.uSeed.value; b.uC1.value.copy(u.uC1.value); b.uC2.value.copy(u.uC2.value); b.uC3.value.copy(u.uC3.value); b.uK.value.copy(u.uK.value);
+  e.cubeCam.update(renderer, bakeScene); u.uMap.value=e.rt.texture; }
+const PLANET_FS = `varying vec3 vObj;varying vec3 vN;varying vec3 vW;
+uniform float uType,uSeed,uTime,uFlash,uStarI,uHitI;uniform vec3 uLight,uTint,uC1,uC2,uHitDir;uniform vec4 uStar;uniform samplerCube uMap;
+${NOISE_LOD}
+void main(){
+  vec3 N=normalize(vN),V=normalize(cameraPosition-vW);
+  vec3 q=normalize(vObj);
+  vec3 p=q+vec3(uSeed*3.1,uSeed*1.7,uSeed*5.3);
+  float diff=max(dot(N,uLight),0.);
+  float ndv=max(dot(N,V),0.);
+  vec3 col;float emis=0.;float spec=0.;vec3 night=vec3(0.);vec3 glow=vec3(0.);
+  if(uType<5.5){ // pişirilmiş yüzey
+    vec4 tx=textureCube(uMap,vec3(-q.x,q.y,q.z));col=tx.rgb*tx.rgb;
+    if(uOct>3) col*=.9+.2*noise(p*38.); // yakından bakınca ince doku
+    if(uType>1.5&&uType<2.5) glow=vec3(1.,.42,.08)*tx.a*2.7;
+    else if(uType>2.5&&uType<3.5){ spec=min(tx.a*2.,1.)*step(tx.a,.495); night=vec3(1.,.72,.35)*max(tx.a-.5,0.)*2.; }
   }else if(uType<6.5){ // yıldız
     float n=fbm(p*4.+uTime*.12),n2=fbm(p*9.-uTime*.18);
     float t=n*n2*2.6+.12;
@@ -369,16 +408,14 @@ void main(){
   col*=mix(vec3(1.),uTint,step(uType,5.5)*.2);
   float wrap=max(dot(N,uLight)*.6+.4,0.);
   vec3 lit=col*(.05+diff*.85+wrap*wrap*.22+ndv*.30);
-  // yakındaki yıldızın ışığı
   vec3 sd2=uStar.xyz-vW;float sl2=length(sd2);float sa=uStarI*clamp(1.-(sl2-uStar.w)/(uStar.w*14.),0.,1.);
   lit+=col*max(dot(N,sd2/sl2),0.)*sa*sa*vec3(1.7,1.3,.8);
   vec3 H=normalize(uLight+V);lit+=spec*pow(max(dot(N,H),0.),60.)*vec3(1.,.95,.85)*.9;
   lit+=night*smoothstep(.12,-.05,dot(N,uLight))*1.4;
   lit+=glow*(.75+.25*sin(uTime*1.3+uSeed*9.));
   vec3 o=mix(lit,col,emis);
-  // çarpışma izi: temas bölgesi erimiş gibi parlar ve yavaşça soğur
-  float hg=smoothstep(.35,1.,dot(N,uHitDir));
-  o+=mix(vec3(1.,.2,.02),vec3(1.,.92,.55),hg*hg)*(.3+fbm(p*7.)*1.2)*hg*uHitI*2.4*step(uType,6.5);
+  float hg=smoothstep(.35,1.,dot(N,uHitDir)); // çarpışma izi
+  if(uHitI>.001) o+=mix(vec3(1.,.2,.02),vec3(1.,.92,.55),hg*hg)*(.3+noise(p*7.)*1.2)*hg*uHitI*2.4*step(uType,6.5);
   o+=uFlash*vec3(.8,.9,1.)*(.4+pow(1.-ndv,2.));
   gl_FragColor=vec4(o,1.);
 }`;
@@ -403,7 +440,7 @@ void main(){float t=(vR-1.35)/1.0;if(t<0.||t>1.)discard;
   vec3 c=mix(cold*sh*.95,hot,uHot);
   gl_FragColor=vec4(c*mix(1.,a,uHot),mix(a*.9,1.,uHot));}`;
 
-const sphereGeo = new THREE.SphereGeometry(1, 56, 36);
+const sphereGeo = new THREE.SphereGeometry(1, 56, 36), sphereLo = new THREE.SphereGeometry(1, 20, 12), sphereHi = new THREE.SphereGeometry(1, 128, 80); // ekrandaki boya göre
 const ringGeo = new THREE.RingGeometry(1.35, 2.35, 96, 1);
 const uTime = { value:0 };
 
@@ -425,7 +462,7 @@ function makeEntity(name, isPlayer){
   const e = { name, isPlayer, alive:false, pos:new THREE.Vector3(), a:0, mass:START_MASS, r:1, type:-1,
     boosting:false, debris:0, think:0, targetA:0, respawn:0, flash:0, spin:rand(.1,.35) };
   e.mat = new THREE.ShaderMaterial({ vertexShader:PLANET_VS, fragmentShader:PLANET_FS,
-    uniforms:{ uType:{value:0}, uSeed:{value:rand(0,10)}, uTime, uFlash:{value:0}, uLight:{value:LIGHT}, uOct:{value:5}, uStar:{value:new THREE.Vector4()}, uStarI:{value:0},
+    uniforms:{ uMap:{value:null}, uType:{value:0}, uSeed:{value:rand(0,10)}, uTime, uFlash:{value:0}, uLight:{value:LIGHT}, uOct:{value:5}, uStar:{value:new THREE.Vector4()}, uStarI:{value:0},
       uC1:{value:new THREE.Color()}, uC2:{value:new THREE.Color()}, uC3:{value:new THREE.Color()}, uK:{value:new THREE.Vector3()}, uHitDir:{value:new THREE.Vector3(1,0,0)}, uHitI:{value:0},
       uTint:{value:isPlayer?new THREE.Color(1,1,1):new THREE.Color().setHSL(Math.random(),.6,.62)} } });
   e.atmoMat = new THREE.ShaderMaterial({ vertexShader:PLANET_VS, fragmentShader:ATMO_FS, side:THREE.BackSide,
@@ -462,6 +499,7 @@ function setLook(e,t,vi){
   e.ringMat.uniforms.uHot.value = t===7?1:0;
   e.ringMat.blending = t===7?THREE.AdditiveBlending:THREE.NormalBlending;
   e.halo.visible = t===7; if(t===7) rawCol(e.halo.material.color, v.rc[1]);
+  if(t<=5) bakeLook(e);
 }
 function applyType(e){
   const t = stageOf(e.mass);
@@ -499,7 +537,17 @@ function spawn(e, mass, atCenter){
   e.type=-1; applyType(e); e.flash=0; e.group.visible=true;
   return true;
 }
-function respawnBot(b){ if(!spawn(b, botMass(), false)){ b.alive=false; b.group.visible=false; b.respawn=1; } }
+// Devler: senin 22-60 katı çapta, yavaş ama üstüne gelen gezegenler. Yenmezler; çekim alanlarına girersen içine düşersin.
+function spawnTitan(b){
+  const r=WORLD.r*rand(22,60); let ang, d;
+  if(Math.random()<.5 || !VIEW.on){ ang = VIEW.on ? Math.PI/2-VIEW.yaw+rand(-.5,.5) : rand(0,6.283); d=r*9+WORLD.r*80; }      // önünde, uzakta: ufukta büyür
+  else { ang=Math.PI/2-VIEW.yaw+Math.PI+rand(-1.2,1.2); d=r*3.5+WORLD.r*70; }                                                 // arkandan ya da yandan yaklaşır
+  b.pos.set(WORLD.c.x+Math.cos(ang)*d, 0, WORLD.c.z+Math.sin(ang)*d); b.mass=massOfR(r);
+  b.a=Math.atan2(WORLD.c.x-b.pos.x, WORLD.c.z-b.pos.z); b.targetA=b.a; b.alive=true; b.boosting=false; b.debris=0; b.shield=0;
+  b.leaving=false; b.away=false; b.crashWith=null; b.bump=0; b.bumpDir=0; b.hitCd=0; b.dashT=0; b.dashCd=0; b.dieT=0; b.hitI=0; b.slow=0; b.nova=0;
+  b.life=playTime; b.side=Math.random()<.5?1:-1; b.aimed=false; b.warned=false; b.r=r*.04; b.type=-1; applyType(b); b.flash=0; b.group.visible=true;
+}
+function respawnBot(b){ if(b.titan){ b.alive=false; b.group.visible=false; b.respawn=rand(14,35); return; } if(!spawn(b, botMass(), false)){ b.alive=false; b.group.visible=false; b.respawn=1; } }
 
 // ---------- asteroitler ----------
 function makeAstGeo(detail){
@@ -510,7 +558,7 @@ function makeAstGeo(detail){
     v.multiplyScalar(d); p.setXYZ(i,v.x,v.y,v.z); }
   g.computeVertexNormals(); return g;
 }
-const astMat = new THREE.MeshStandardMaterial({ flatShading:true, roughness:.95, metalness:.05 });
+const astMat = new THREE.MeshLambertMaterial({ flatShading:true }); // kayalar için ucuz ışıklandırma
 function makeAstMesh(detail){
   const m=new THREE.InstancedMesh(makeAstGeo(detail), astMat, N_AST);
   m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -582,7 +630,7 @@ function makeParticles(N, additive){
   const mat=new THREE.ShaderMaterial({ transparent:true, depthWrite:false, blending:additive?THREE.AdditiveBlending:THREE.NormalBlending, vertexColors:true, uniforms:{ uK:{value:600} },
     vertexShader:`attribute float aA,aSize,aG;uniform float uK;varying float vA;varying vec3 vC;
       void main(){vA=aA;vC=color;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;
-        gl_PointSize=aA>0.?clamp(aSize*(1.+aG*(1.-aA))*uK/max(-mv.z,.1),1.,360.):0.;}`,
+        gl_PointSize=aA>0.?clamp(aSize*(1.+aG*(1.-aA))*uK/max(-mv.z,.1),1.,230.):0.;}`,
     fragmentShader: additive
       ? `varying float vA;varying vec3 vC;void main(){float d=length(gl_PointCoord-.5);float g=smoothstep(.5,0.,d);gl_FragColor=vec4(vC*g*g*vA*1.15,1.);}`
       : `varying float vA;varying vec3 vC;void main(){float d=length(gl_PointCoord-.5);float g=smoothstep(.5,.1,d);gl_FragColor=vec4(vC,g*min(vA*2.5,1.)*min((1.-vA)*8.,1.)*.6);}` });
@@ -670,7 +718,7 @@ function stepHazards(dt){
     h.t+=dt; h.grow=Math.min(1,h.grow+dt*1.5);
     const dc=Math.hypot(h.x-WORLD.c.x,h.z-WORLD.c.z);
     if(i>=want || dc>WORLD.AR*1.1 || h.r>WORLD.r*.75 || h.r<WORLD.r*.18){ h.alive=false; h.g.visible=false; h.wait=rand(1,4); continue; }
-    for(const e of ents){ if(!e.alive || e.boss || e.shield>0 || e.guard>0 || e.hitCd>0 || e.r<=h.r*1.15) continue;
+    for(const e of ents){ if(!e.alive || e.boss || e.titan || e.shield>0 || e.guard>0 || e.hitCd>0 || e.r<=h.r*1.15) continue;
       const dx=e.pos.x-h.x, dz=e.pos.z-h.z, rr=e.r+h.r*.7; if(dx>rr||dx<-rr||dz>rr||dz<-rr) continue;
       if(dx*dx+dz*dz<rr*rr){ blast(e,h); break; } } }
 }
@@ -747,7 +795,7 @@ function novaBlow(e){ const R=e.r;
   impactFx(e.pos.x, e.pos.z, R*2.2, R*.3); burst(e.pos.x,0,e.pos.z, 200, R*9+20, R*.3+.4, 1,.8,.4, 2);
   for(let q=0;q<14;q++){ const an=q/14*6.283+rand(-.2,.2), sp=speedOf(R)*rand(1.4,2.2);
     dropDebris(e.pos.x+Math.cos(an)*R, e.pos.z+Math.sin(an)*R, Math.max(1,e.mass*.7/14), Math.cos(an)*sp, Math.sin(an)*sp, 1, true); }
-  for(const o of ents){ if(o===e || !o.alive || o.boss || o.shield>0 || o.guard>0) continue;
+  for(const o of ents){ if(o===e || !o.alive || o.boss || o.titan || o.shield>0 || o.guard>0) continue;
     const dx=o.pos.x-e.pos.x, dz=o.pos.z-e.pos.z, d=Math.hypot(dx,dz); if(d>R*5+o.r) continue;
     o.mass=Math.max(6,o.mass*.7); o.flash=1; o.hitI=1; o.pos.x+=dx/(d+.01)*R*1.5; o.pos.z+=dz/(d+.01)*R*1.5;
     if(o.isPlayer){ toast('Süpernova dalgası! Kütlenin %30\'u gitti', '#ff8a6a'); shake=1.2; buzz(150); } }
@@ -835,6 +883,8 @@ const rivals = [];
 for(let i=0;i<N_BOTS;i++){ const b=makeEntity(names[i%names.length], false);
   if(i<N_RIV){ b.rival={ mass:rand(10,30), rate:rand(.008,.013), f:[.25,.4,.6,.9,1.3,1.9,2.7,4][i] }; b.respawn=rand(1,4); rivals.push(b); } else respawnBot(b); }
 const boss = makeEntity('Büyük Yutucu', false); boss.boss = true; // 1.000.000 kütlede uyanır
+const titans = []; for(const n of ['Leviathan','Behemoth','Golyat']){ const t=makeEntity(n, false); t.titan=true; t.respawn=rand(40,70); titans.push(t); }
+let dread=0;
 let bossOn=false, rivalKills=0;
 const rivalMass = b => b.alive ? b.mass : b.rival.mass;
 
@@ -975,7 +1025,7 @@ function showRecord(){ $('rec').textContent = record>0 ? 'Rekor: '+Math.floor(re
 function saveRecord(){ if(mode==='klasik' && best>record){ record=best; store.set('kozmik_best', String(Math.floor(record))); }
   const sc=Math.floor(score()); if(sc>modeRec()) store.set(recKey(), String(sc)); showRecord(); menuInfo(); }
 $('name').value = store.get('kozmik_name')||''; showRecord(); menuInfo();
-function setPause(p){ if(p && state!=='play') return; paused=p; if(p) lookLabel(); $('paused').style.display=p?'flex':'none'; applyVolume(); }
+function setPause(p){ if(p && state!=='play') return; paused=p; if(p){ lookLabel(); $('fps').textContent='Kare hızı: '+Math.round(1000/frameEma)+'/sn · çözünürlük: %'+Math.round(prScale*100)+(gpuName ? ' · '+gpuName.replace(/^ANGLE \(|\)$/g,'').slice(0,60) : ''); } $('paused').style.display=p?'flex':'none'; applyVolume(); }
 function setMute(m){ muted=m; store.set('kozmik_muted', m?'1':'0'); $('muteBtn').style.opacity=m?.4:1; applyVolume(); }
 $('pauseBtn').onclick=()=>setPause(true); $('resume').onclick=()=>setPause(false);
 $('muteBtn').onclick=()=>setMute(!muted); $('muteBtn').style.opacity=muted?.4:1;
@@ -998,7 +1048,7 @@ function startGame(){
   for(const p of pickups){ p.alive=false; p.g.visible=false; p.wait=rand(4,12); } for(const e of ents) e.nova=0, e.slow=0;
   if(rivalShare) rivalShare.beaten=false; VIEW.on=true; VIEW.yaw=player.a;
   stats.games++; store.set('kozmik_stats', JSON.stringify(stats));
-  for(const b of ents) if(!b.isPlayer && !b.boss){ if(b.rival){ b.rival.mass=rand(10,30); b.rival.rate=rand(.008,.013); b.respawn=rand(2,6); } else respawnBot(b); }
+  for(const b of ents) if(!b.isPlayer && !b.boss){ if(b.rival){ b.rival.mass=rand(10,30); b.rival.rate=rand(.008,.013); b.respawn=rand(2,6); } else if(b.titan){ b.alive=false; b.group.visible=false; b.respawn=35+20*titans.indexOf(b)+rand(0,10); } else respawnBot(b); }
   freeAst.length=0; for(const a of ast) respawnAst(a, true);
   for(let n=0;n<110;n++){ const a=ast[n], an=rand(0,6.283), d=rand(6,140); placeAst(a, player.pos.x+Math.cos(an)*d, player.pos.z+Math.sin(an)*d, Math.exp(Math.pow(Math.random(),2)*1.6)); }
   toast(mode==='hayatta' ? 'Dayan!' : mode==='zaman' ? '3 dakikan var' : '12 sn koruma kalkanı', '#9fe8ff');
@@ -1031,7 +1081,7 @@ function eatPlanet(a,b){
   fxOn(a, ux/ul, uz/ul, Math.max(b.r*.9, a.r*.4));
   a.hitI=1; a.mat.uniforms.uHitDir.value.set(ux/ul,0,uz/ul);
   a.flash=Math.max(a.flash,.45);
-  if(b.isPlayer){ killer=a.name; gameOver('PARÇALANDIN', `<b>${a.name}</b> sana çarptı ve seni parçaladı.`); blip(120,.5,.08); shake=1; buzz(250); }
+  if(b.isPlayer){ killer=a.name; gameOver(a.titan ? 'YUTULDUN' : 'PARÇALANDIN', a.titan ? `<b>${a.name}</b> seni çekip yuttu. Devlerin çekim alanına girme.` : `<b>${a.name}</b> sana çarptı ve seni parçaladı.`); blip(120,.5,.08); shake=1; buzz(250); }
   else { b.respawn = rand(1.5,4);
     if(b.rival){ b.rival.mass=Math.max(rand(12,30), b.mass*.08); b.respawn=8; } // elenen rakip çok geriye düşer
     if(a.isPlayer){ eaten++; shake=.6; buzz(35); blip(420,.35,.1,.35); slowT=.16; comboHit(a,b); misAdd('eat'); if(b.rival) misAdd('rival');
@@ -1041,6 +1091,14 @@ function eatPlanet(a,b){
 }
 const o_r = o => o.r*.8;
 function botThink(b){
+  if(b.titan){ b.boosting=false;
+    if(player.alive && !b.away){ const d0=dP(b), behind=(player.pos.x-b.pos.x)*Math.sin(b.a)+(player.pos.z-b.pos.z)*Math.cos(b.a)<0;
+      if((b.aimed && behind && d0>b.r*2.6) || playTime-b.life>50) b.away=true; } // seni geçti ya da yeterince kovaladı: uzaklaşıp kaybolur
+    // dev: seni sıyırıp geçecek şekilde üstüne gelir, yaklaşınca rotasını değiştirmez
+    if(player.alive && state==='play'){ const d=dP(b); if(!b.aimed || d>b.r*2.5+WORLD.r*30){ b.aimed=true;
+      const off=b.side*(b.r*1.9+player.r*4), ux=(player.pos.x-b.pos.x)/(d+.01), uz=(player.pos.z-b.pos.z)/(d+.01);
+      b.targetA=Math.atan2(player.pos.x-uz*off-b.pos.x, player.pos.z+ux*off-b.pos.z); } }
+    return; }
   if(b.boss){ b.boosting=false; // son düşman: hep seni kovalar, ondan büyürsen kaçar
     if(player.alive){ const k=eats(player,b)?-1:1; b.targetA=Math.atan2((player.pos.x-b.pos.x)*k,(player.pos.z-b.pos.z)*k); } return; }
   if(b.r>WORLD.r*3.3){ b.boosting=false; if(Math.random()<.05) b.targetA=rand(0,6.283); return; } // dev: sadece süzülür
@@ -1059,7 +1117,7 @@ function botThink(b){
   else if(prey){ b.targetA=Math.atan2(prey.pos.x-b.pos.x,prey.pos.z-b.pos.z); b.boosting = b.mass>40 && pd<b.r*6 && Math.random()<.6;
     if(pd<b.r*5+prey.r && Math.abs(wrapA(b.targetA-b.a))<.25 && Math.random()<.2 && !(prey.isPlayer && playTime<120)) tryDash(b); }
   else { let bestS=1e9, t=null;
-    for(let i=0;i<N_AST;i++){ const a=ast[i]; if(!a.alive||a.cap||a.r>b.r*.7) continue;
+    for(let i=(Math.random()*3|0);i<N_AST;i+=3){ const a=ast[i]; if(!a.alive||a.cap||a.r>b.r*.7) continue;
       const dx=a.x-b.pos.x, dz=a.z-b.pos.z; const d2=dx*dx+dz*dz; if(d2>bestS*400) continue;
       const fx=Math.sin(b.a), fz=Math.cos(b.a); const s=Math.sqrt(d2)*(1.6-.6*(dx*fx+dz*fz)/(Math.sqrt(d2)+.01))/Math.pow(a.mass,.35);
       if(s<bestS){ bestS=s; t=a; } }
@@ -1070,6 +1128,7 @@ function baseSpeed(e){
   if(e.isPlayer) return speedOf(e.r);
   if(e.boss) return speedOf(WORLD.r)*.7;
   const sl = e.slow>0 ? .35 : 1;
+  if(e.titan){ const k=Math.max(0,Math.min(1,((dP(e)-e.r)/WORLD.r-40)/120)); return speedOf(WORLD.r)*(.45+1.45*k)*sl; } // uzaktayken hızla yaklaşır, yanındayken ağırdır: kaçılabilir
   if(mode==='hayatta' && VIEW.on) return speedOf(WORLD.r)*Math.min(1.3, .9+playTime/120)*sl; // gittikçe hızlanırlar
   return speedOf(WORLD.r)*.8*sl*(e.r>WORLD.r*3.3 ? .3 : Math.min(1, Math.pow(WORLD.r/e.r,.3)));
 }
@@ -1088,6 +1147,7 @@ function peerCrash(a,b,d){
 // Kim kimi yer: çapı %12 büyük olan yer. Yıldız ve kara delikte çap az büyüdüğü için kütle de sayılır; kara delik, kara delik olmayan her şeyi yutar
 function eats(a,b){
   if(b.guard>0) return false; // kalkan açıkken yenmezsin
+  if(b.titan) return false; if(a.titan) return true; // devler yenmez, her şeyi yutar
   if(b.type===7 && a.type<7) return false;
   if(b.boss && !a.isPlayer) return false; // son düşmanı yalnızca sen yutabilirsin
   return a.r>b.r*1.12 || (a.type===7 && b.type<7) || (a.type>=6 && a.mass>b.mass*1.5);
@@ -1117,7 +1177,7 @@ function moveEntity(e, dt){
     if(e.debris>=chunk){ dropDebris(e.pos.x-fx*(e.r+1), e.pos.z-fz*(e.r+1), e.debris, -fx*4+rand(-2,2), -fz*4+rand(-2,2)); e.debris=0; } }
 }
 const decayRate = t => .0015+.0006*t; // saniyede kütlenin oranı
-const EX=new Float32Array(N_BOTS+2), EZ=new Float32Array(N_BOTS+2), ER=new Float32Array(N_BOTS+2), EI=new Int16Array(N_BOTS+2);
+const EX=new Float32Array(N_BOTS+5), EZ=new Float32Array(N_BOTS+5), ER=new Float32Array(N_BOTS+5), EI=new Int16Array(N_BOTS+5);
 function step(dt){
   // etkin bölge oyuncuyu izler
   if(state==='play'){ WORLD.c.x=player.pos.x; WORLD.c.z=player.pos.z; WORLD.mass=player.mass; WORLD.r=player.r; playTime+=dt; }
@@ -1149,14 +1209,14 @@ function step(dt){
         if(state==='play'){ const goal=Math.max(best,WORLD.mass)*rv.f, k = rv.mass<goal*.5 ? 6 : rv.mass>goal*3 ? .15 : 1; // her rakibin hedefi senin kütlenin bir katı
           rv.mass=Math.min(8e6, rv.mass*Math.exp(rv.rate*k*(rule('riv') ? 1.6 : 1)*dt)); if(Math.random()<dt/420) rv.mass=Math.max(12, rv.mass*.5); }
         if(b.respawn<=0){ if(state==='play' && rv.mass>WORLD.mass*.12 && rv.mass<botCap){ if(!spawn(b, rv.mass, false)) b.respawn=1; } else b.respawn=1.5; } }
-      else if(b.respawn<=0) respawnBot(b);
+      else if(b.respawn<=0){ if(!b.titan) respawnBot(b); else if(state==='play') spawnTitan(b); else b.respawn=2; }
       continue; }
     const bd=Math.hypot(b.pos.x-WORLD.c.x,b.pos.z-WORLD.c.z);
     if(b.boss && bd>WORLD.AR*1.1){ const an=rand(0,6.283); b.pos.x=WORLD.c.x+Math.cos(an)*WORLD.AR*.7; b.pos.z=WORLD.c.z+Math.sin(an)*WORLD.AR*.7; } // son düşman peşini bırakmaz
     b.leaving = !b.boss && bd > WORLD.AR*1.35+b.r*6; // uzaklaşan küçülerek kaybolur
     if(b.bump>0) b.bump-=dt;
     b.think-=dt; if(b.think<=0){ b.think=rand(.25,.5); botThink(b); }
-    const diff=wrapA(b.targetA-b.a), mx=2.0*dt; b.a+=Math.max(-mx,Math.min(mx,diff));
+    const diff=wrapA(b.targetA-b.a), mx=(b.titan ? .3 : 2.0)*dt; b.a+=Math.max(-mx,Math.min(mx,diff));
     moveEntity(b, dt);
   }
   // asteroitler: çekim + yeme (canlı gezegenler düz dizilere alınır)
@@ -1190,6 +1250,7 @@ function step(dt){
       const dz=EZ[k]-az; if(dz>reach||dz<-reach) continue;
       const d=Math.sqrt(dx*dx+dz*dz); if(d>reach) continue;
       const e=ents[EI[k]];
+      if(e.titan){ if(d<er*.97){ killAst(a); break; } continue; } // devler kayaları sessizce yutar
       if(er>a.r*1.33){ // yalnızca belirgin küçük kayalar toplanır
         if(d<er*1.75+a.r){ a.cap=e; a.capAng=Math.atan2(-dz,-dx); a.capR=d; a.capT=0; a.capDone=false; a.vx=0; a.vz=0;
           a.capTilt=rand(.15,.6); a.capPh=-a.capAng; // yakalandığı anda düzlemde başlar
@@ -1215,16 +1276,17 @@ function step(dt){
   shieldTouch=false;
   for(let i=0;i<ents.length;i++){ const a=ents[i]; if(!a.alive) continue;
     for(let j=i+1;j<ents.length;j++){ const b=ents[j]; if(!b.alive||!a.alive) continue;
+      if((a.titan||a.boss) && (b.titan||b.boss)) continue; // devler birbirinin içinden geçer
       const rr=a.r+b.r, dx0=a.pos.x-b.pos.x;
       const hi=a.r>=b.r?a:b, lo=hi===a?b:a;
       // çekim alanı: büyük gezegen yakınındaki küçüğü kendine sürükler; yıldızda geniş, kara delikte çok geniş
       const bp = hi.isPlayer && abilT>0 && abilK===7; // büyük çekim gücü
-      const gr=hi.r*(bp?12:hi.type===7?4.5:hi.type===6?3:2.2)+lo.r;
+      const gr=hi.r*(hi.titan?2:bp?12:hi.type===7?4.5:hi.type===6?3:2.2)+lo.r;
       if(dx0>gr||dx0<-gr) continue;
       const d=Math.hypot(dx0,a.pos.z-b.pos.z);
       if(d>gr) continue;
       if(d>rr && eats(hi,lo) && !(lo.shield>0) && !(hi.shield>0)){
-        const fall=1-(d-hi.r)/(gr-hi.r), k=(hi.isPlayer?(hi.type===7?.42:.6):.4)*(hi.type===7?1:hi.type===6?.8:.6)*(bp?6:1)*fall*baseSpeed(lo)*dt/d; // oyuncuya karşı zayıf: kaçılabilir
+        const fall=1-(d-hi.r)/(gr-hi.r), k = hi.titan ? .75*fall*baseSpeed(lo)*dt/d : (hi.isPlayer?(hi.type===7?.42:.6):.4)*(hi.type===7?1:hi.type===6?.8:.6)*(bp?6:1)*fall*baseSpeed(lo)*dt/d; // oyuncuya karşı zayıf: kaçılabilir
         lo.pos.x+=(hi.pos.x-lo.pos.x)*k; lo.pos.z+=(hi.pos.z-lo.pos.z)*k; }
       if(d>rr) continue;
       // kalkanlı gezegen ne yenir ne yer
@@ -1243,9 +1305,10 @@ function step(dt){
   for(const e of ents){ if(!e.alive) continue;
     if(e.rival){ e.mass*=Math.exp(e.rival.rate*.5*dt); e.rival.mass=e.mass; // rakip yanındayken de büyümeye devam eder
       if(e.mass>botCap*1.3 && !e.leaving){ e.leaving=true; e.away=true; } } // seni fazla geçti: uzaklaşır
+    else if(e.titan){ if(radiusOf(e.mass)<WORLD.r*10 && !e.leaving) e.away=true; } // sen büyüdün, artık dev sayılmaz: yerine yenisi gelir
     else if(!e.isPlayer && !e.boss && e.mass>botCap) e.mass=botCap; // sıradan botlar oyuncunun birkaç aşama üstünü geçemez
     // kütle erimesi: büyüdükçe hızlanır; bulunduğun aşamanın altına düşürmez, ilk iki aşamada yoktur
-    if(e.type>=2 && !e.boss){ const fl=STAGES[e.type].min; if(e.mass>fl) e.mass=Math.max(fl, e.mass-e.mass*decayRate(e.type)*(rule('decay') ? 2 : 1)*dt); }
+    if(e.type>=2 && !e.boss && !e.titan){ const fl=STAGES[e.type].min; if(e.mass>fl) e.mass=Math.max(fl, e.mass-e.mass*decayRate(e.type)*(rule('decay') ? 2 : 1)*dt); }
     const full=radiusOf(e.mass);
     if(e.leaving || e.away){ e.r-=e.r*Math.min(1,dt*3); if(e.r<full*.06){ e.away=false; if(e.rival){ e.alive=false; e.group.visible=false; e.respawn=3; } else respawnBot(e); continue; } }
     else e.r+=(full-e.r)*Math.min(1,dt*5);
@@ -1282,7 +1345,7 @@ function drawAsteroids(t){
     if(px>9){ _m.toArray(mn,nn*16); cn[nn*3]=a.cr; cn[nn*3+1]=a.cg; cn[nn*3+2]=a.cb; nn++; }
     else    { _m.toArray(mf,nf*16); cf[nf*3]=a.cr; cf[nf*3+1]=a.cg; cf[nf*3+2]=a.cb; nf++; }
   }
-  for(const [m,n] of [[astNear,nn],[astFar,nf]]){ m.count=n;
+  for(let q=0;q<2;q++){ const m=q?astFar:astNear, n=q?nf:nn; m.count=n;
     m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0,n*16); m.instanceMatrix.needsUpdate=true;
     m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0,n*3); m.instanceColor.needsUpdate=true; }
 }
@@ -1302,7 +1365,12 @@ function updateScene(dt, t){
   camR += (focus.r-camR)*Math.min(1,dt*2.5);
   const fx=Math.sin(camYaw), fz=Math.cos(camYaw);
   if(evoT>0) evoT-=dt;
-  camZoom += (Math.max(warnOn && state==='play' ? 1.5 : 1, evoT>0 ? 1.8 : 1)-camZoom)*Math.min(1,dt*1.8); // evrimde yeni boyutunu görürsün; // arkadan avcı geliyorsa kamera geri çekilir
+  { let pr=0; if(state==='play' && player.alive) for(const b of titans){ if(!b.alive) continue; const k=1-(dP(b)-b.r)/(b.r*2.2+player.r*6);
+      if(k>.25 && !b.warned){ b.warned=true; toast('KAÇ! '+b.name+' seni çekiyor', '#ff5a5a'); buzz([90,50,90]); boom(.6); } else if(k<=0) b.warned=false;
+      if(k>pr) pr=k; }
+    pr=Math.max(0,Math.min(1,pr)); if(Math.abs(pr-dread)>.015){ dread=pr; $('vig').style.opacity=(Math.min(1,pr*1.3)*.85).toFixed(2); }
+    if(pr>.6) shake=Math.max(shake, (pr-.6)*.5); }
+  camZoom += (Math.max(warnOn && state==='play' ? 1.5 : 1, evoT>0 ? 1.8 : 1, 1+dread*1.1)-camZoom)*Math.min(1,dt*1.8); // evrimde yeni boyutunu görürsün; // arkadan avcı geliyorsa kamera geri çekilir
   const dist=(camR*3.9+4.5)*camZoom, h=(camR*1.5+1.8)*camZoom; // yakın ve alçak kamera: gezegenler iri görünür
   camTarget.set(focus.pos.x-fx*dist, h, focus.pos.z-fz*dist);
   camera.position.lerp(camTarget, state==='play'?Math.min(1,dt*12):Math.min(1,dt*3));
@@ -1334,7 +1402,9 @@ function updateScene(dt, t){
     u.uFlash.value=Math.max(e.flash, (e.shield>0||e.guard>0) ? .14+.1*Math.sin(t*7) : e.slow>0 ? .16 : 0); e.ringMat.uniforms.uRad.value=e.r;
     if(e.type===7){ e.ring.rotation.z += dt*.8; e.halo.quaternion.copy(camera.quaternion); }
     const d=Math.hypot(e.pos.x-cp.x, cp.y, e.pos.z-cp.z), px=e.r/d*pxK; // ekrandaki yarıçap (piksel)
-    u.uOct.value = px>110 ? 5 : px>40 ? 4 : px>14 ? 3 : 2;
+    u.uOct.value = px>200 ? 5 : px>70 ? 4 : px>20 ? 3 : 2;
+    e.group.visible = e.isPlayer || px>.7; // ekranda bir pikselden küçükse hiç çizme
+    { const g = px>420 ? sphereHi : px>28 ? sphereGeo : sphereLo; if(e.body.geometry!==g){ e.body.geometry=g; e.atmo.geometry=g; } }
     let s=null, sd=1e18; for(const o of stars){ if(o===e) continue; const q=(o.pos.x-e.pos.x)**2+(o.pos.z-e.pos.z)**2; if(q<sd){ sd=q; s=o; } }
     if(s && Math.sqrt(sd)<s.r*15){ u.uStar.value.set(s.pos.x,0,s.pos.z,s.r); u.uStarI.value=1; } else u.uStarI.value=0;
     if(e.label){
@@ -1391,7 +1461,7 @@ function updateHud(dt){
   const race=[];
   for(const e of ents){ if(e.isPlayer){ if(e.alive && live) race.push({ n:e.name, m:e.mass, me:true }); }
     else if(e.rival) race.push({ n:e.name, m:rivalMass(e), near:e.alive });
-    else if(e.alive) race.push({ n:e.name, m:e.mass, near:true }); }
+    else if(e.alive && !e.titan) race.push({ n:e.name, m:e.mass, near:true }); }
   race.sort((a,b)=>b.m-a.m);
   const row=(e,i)=>`<div class="${e.me?'me':''}"><span>${i+1}. ${e.n.replace(/[<>&]/g,'')}${e.near?' •':''}</span><span>${Math.floor(e.m).toLocaleString('tr')}</span></div>`;
   let html='<b>EVREN SIRALAMASI</b>'; race.slice(0,8).forEach((e,i)=>html+=row(e,i));
@@ -1415,16 +1485,18 @@ function updateHud(dt){
 }
 
 const clock=new THREE.Clock(); let T=0;
+const PROF={ step:0, scene:0, hud:0, render:0, n:0 }; // kare başına süre ölçümü
 function frame(){
   const raw=clock.getDelta(); let dt=Math.min(raw, .05);
   if(slowT>0){ slowT-=raw; dt*=.3; } // parçalama anında kısa ağır çekim
-  if(!paused){ T+=dt; step(dt); updateScene(dt,T); if(raw<.25) tuneQuality(raw,T); }
-  updateHud(dt); music(dt);
-  renderer.render(scene,camera);
+  const p0=performance.now();
+  if(!paused){ T+=dt; step(dt); PROF.step+=performance.now()-p0; const p1=performance.now(); updateScene(dt,T); PROF.scene+=performance.now()-p1; if(raw<.25) tuneQuality(raw,T); }
+  const p2=performance.now(); updateHud(dt); music(dt); PROF.hud+=performance.now()-p2;
+  const p3=performance.now(); renderer.render(scene,camera); PROF.render+=performance.now()-p3; PROF.n++;
   requestAnimationFrame(frame);
 }
 frame();
-window.__game={pickups,useAbility,startEvent,get mode(){return mode;},set mode(v){mode=v;},get mis(){return mis;},get combo(){return comboN;},get abil(){return {abilCd,abilT};},puT,hazards,ents,player,ast,startGame,renderer,rivals,boss,setLook,get bossOn(){return bossOn;},get won(){return won;},get state(){return state;},get quality(){return {prScale,frameEma,tuneOff};}};
+window.__game={scene,titans,PROF,pickups,useAbility,startEvent,get mode(){return mode;},set mode(v){mode=v;},get mis(){return mis;},get combo(){return comboN;},get abil(){return {abilCd,abilT};},puT,hazards,ents,player,ast,startGame,renderer,rivals,boss,setLook,get bossOn(){return bossOn;},get won(){return won;},get state(){return state;},get quality(){return {prScale,frameEma,tuneOff};}};
 </script>
 </body>
 </html>
