@@ -34,7 +34,14 @@
   #boost.on{background:#4cc9ff66}
   #dash{position:fixed;right:32px;bottom:124px;width:64px;height:64px;border-radius:50%;border:2px solid #ffb37a99;
     background:#30180a99;color:#ffc79a;font-family:inherit;letter-spacing:1.5px;box-shadow:0 0 14px #ff8a3a44;font-weight:700;font-size:12px;display:none;touch-action:none}
-  #dash.cd{opacity:.35}
+  #dash.cd,#abil.cd{opacity:.35}
+  #abil{position:fixed;right:32px;bottom:200px;width:64px;height:64px;border-radius:50%;border:2px solid #b98cff99;
+    background:#1a0a3099;color:#d9c2ff;font-family:inherit;letter-spacing:1.5px;box-shadow:0 0 14px #8a4aff55;font-weight:700;font-size:12px;display:none;touch-action:none}
+  #abilInfo,#puInfo,#mission{font-size:11px;margin-top:3px;letter-spacing:.6px;text-transform:uppercase}
+  #abilInfo{color:#d9c2ff} #puInfo{color:#9fffc0;min-height:0} #mission{color:#ffe9a8;margin-top:6px;max-width:230px;line-height:1.35}
+  #combo{left:50%;top:27%;transform:translateX(-50%);font-size:34px;font-weight:800;letter-spacing:4px;color:#ffd76a;text-shadow:0 0 18px #ff9a2a}
+  #timer{left:50%;top:56px;transform:translateX(-50%);font-size:20px;font-weight:700;letter-spacing:3px;color:var(--c)}
+  #modeInfo,#challenge{font-size:12.5px;margin:6px 0 0} #challenge{color:#ffd76a;font-weight:700}
   #dashInfo{font-size:11px;opacity:.8;margin-top:3px;letter-spacing:.6px;text-transform:uppercase;color:#ffc79a}
   #hint{left:50%;bottom:9%;transform:translateX(-50%);font-size:15px;background:var(--pan);border:1px solid #6fe3ff44;padding:10px 18px;border-radius:4px;
     text-align:center;line-height:1.5;opacity:0;transition:opacity .5s;max-width:86vw}
@@ -61,7 +68,7 @@
   @media (max-height:520px),(max-width:620px){
     #board{font-size:10px;min-width:124px;padding:6px 9px;right:8px;top:8px} #board b{font-size:9px;letter-spacing:1.5px} #board div{line-height:1.4}
     #map{width:92px;height:92px;left:8px;bottom:8px} #stats{left:10px;top:8px} #stage{font-size:15px} #mass{font-size:12px} #bar{width:130px} #stats{min-width:0;padding:7px 12px 8px 10px}
-    #toast{font-size:17px} #hint{font-size:12px;padding:7px 10px} #boost{width:72px;height:72px;right:14px;bottom:16px} #dash{width:56px;height:56px;right:22px;bottom:100px}
+    #toast{font-size:17px} #hint{font-size:12px;padding:7px 10px} #boost{width:72px;height:72px;right:14px;bottom:16px} #dash{width:56px;height:56px;right:22px;bottom:100px} #abil{width:56px;height:56px;right:22px;bottom:166px} #combo{font-size:24px} #mission{max-width:150px}
     .card h1{font-size:32px} .card{padding:14px 18px}
   }
   #err{display:none;position:fixed;inset:0;padding:40px;background:#000;color:#f88}
@@ -76,6 +83,9 @@
   <div id="bar"><div id="barfill"></div></div>
   <div id="next"></div>
   <div id="dashInfo"></div>
+  <div id="abilInfo"></div>
+  <div id="puInfo"></div>
+  <div id="mission"></div>
 </div>
 <div id="board" class="hud pan"></div>
 <canvas id="map" class="hud" width="280" height="280"></canvas>
@@ -86,6 +96,9 @@
 <div id="topbtns"><button id="pauseBtn" title="Duraklat (P)">&#10073;&#10073;</button><button id="muteBtn" title="Ses (M)">&#9834;</button></div>
 <button id="boost">HIZ</button>
 <button id="dash">ATIL</button>
+<button id="abil">GÜÇ</button>
+<div id="combo" class="hud"></div>
+<div id="timer" class="hud"></div>
 
 <div id="menu" class="overlay">
   <div class="card">
@@ -93,6 +106,9 @@
     <p>Küçük bir göktaşı olarak başla. Asteroitleri topla, büyü, evrimleş.<br>Senden küçük gezegenlere çarpıp parçala, parçalarını topla.<br>Senden büyük gezegen ve kayalara çarpma: parçalanırsın.</p>
     <input id="name" maxlength="14" placeholder="Gezegen adın">
     <button id="play">OYNA</button>
+    <p id="challenge"></p>
+    <button class="sm" id="modeBtn"></button>
+    <p id="modeInfo"></p>
     <button class="sm" id="howBtn">NASIL OYNANIR</button>
     <button class="sm gfx"></button>
     <div id="how">
@@ -100,6 +116,10 @@
       <b>İsim renkleri:</b> <i style="color:#7dff9a">yeşil</i> yiyebilirsin · <i style="color:#ffd76a">sarı</i> dengin, çarpışırsınız · <i style="color:#ff6a6a">kırmızı</i> seni yer, kaç · <i style="color:#c59bff">mor</i> dev, yavaştır ama dokunma.<br>
       <b>Kayalar:</b> küçükler yörüngene girip sana yapışır. Senden büyük kayaya çarparsan parça kaybedersin.<br>
       <b>Antimadde düğümü</b> (mor dikenli küre): senden küçükse ve dokunursan patlarsın, kütlenin %40'ı etrafa saçılır. Ne kadar büyürsen o kadar çok çıkar.<br>
+      <b>Güç</b> (Q ya da GÜÇ düğmesi): Kızıl Gezegen'den itibaren her aşamanın kendi gücü var: lav izi, kalkan, dondurma, fırtına, patlama dalgası, büyük çekim.<br>
+      <b>Güçlendirmeler:</b> parlayan kristaller. Mavi mıknatıs, yeşil hız, sarı kalkan, turuncu çift kütle.<br>
+      <b>Olaylar:</b> göktaşı yağmuru, altın kuyruklu yıldız, süpernova, solucan deliği. Duyuruyu ve radarı takip et.<br>
+      <b>Kombo:</b> 5 saniye içinde art arda gezegen parçalarsan her biri daha çok kütle verir.<br>
       <b>Hızlanma</b> ve <b>atılma</b> kütle harcar. Atılma 3 saniyede bir kullanılır.<br>
       <b>Erime:</b> Kızıl Gezegen'den sonra kütlen yavaşça azalır; beslenmezsen küçülürsün.<br>
       <b>Duraklat</b> menüsünden gezegeninin görünümünü ve grafik kalitesini değiştirebilirsin.
@@ -110,16 +130,18 @@
 </div>
 <div id="dead" class="overlay">
   <div class="card">
-    <h1 style="font-size:36px">PARÇALANDIN</h1>
+    <h1 style="font-size:36px" id="deadTitle">PARÇALANDIN</h1>
     <p id="deadmsg"></p>
     <button id="again">TEKRAR</button>
+    <button class="sm share">SKORU PAYLAŞ</button>
+    <button class="sm" id="toMenu">MENÜ</button>
   </div>
 </div>
 <div id="paused" class="overlay">
   <div class="card"><h1 style="font-size:34px">DURAKLATILDI</h1><button id="resume">DEVAM</button><button class="sm" id="lookBtn"></button><button class="sm gfx"></button></div>
 </div>
 <div id="win" class="overlay">
-  <div class="card"><h1 style="font-size:36px">EVRENİN HÂKİMİ</h1><p id="winmsg"></p><button id="cont">DEVAM ET</button></div>
+  <div class="card"><h1 style="font-size:36px">EVRENİN HÂKİMİ</h1><p id="winmsg"></p><button id="cont">DEVAM ET</button><button class="sm share">SKORU PAYLAŞ</button></div>
 </div>
 <div id="err"></div>
 
@@ -445,11 +467,12 @@ function applyType(e){
   const t = stageOf(e.mass);
   if(t === e.type) return false;
   const grew = t > e.type && e.type >= 0;
-  setLook(e, t, e.isPlayer && fav[t]!=null ? fav[t]%5 : Math.random()*5|0); // oyuncunun seçtiği görünüm varsa o
+  setLook(e, t, e.isPlayer ? pickLook(t) : Math.random()*5|0); // oyuncuda yalnızca açılmış görünümler
   if(grew) e.flash = 1;
   return grew;
 }
 function botMass(){
+  if(mode==='hayatta' && VIEW.on) return WORLD.mass*Math.exp(Math.random()<.85 ? rand(.5,2) : rand(3,4.5)); // hayatta kalma: herkes senden büyük
   const k=Math.random();
   // %48 av, %30 dengi (çoğu biraz büyük), %12 avcı, %10 uzak dev. Devler oyuncunun en çok birkaç aşama üstünde olur:
   // küçükken tepende yıldız ya da kara delik belirmez.
@@ -641,15 +664,160 @@ function blast(e,h){
   h.alive=false; h.g.visible=false; h.wait=rand(4,9);
 }
 function stepHazards(dt){
-  const want = state==='play' && WORLD.mass>=150 ? Math.min(N_HAZ, 1+stageOf(WORLD.mass)) : 0; // Kızıl Gezegen'den itibaren, büyüdükçe çoğalır
+  const want = state==='play' && WORLD.mass>=150 ? Math.min(N_HAZ, (1+stageOf(WORLD.mass))*(rule('haz') ? 2 : 1)) : 0; // Kızıl Gezegen'den itibaren, büyüdükçe çoğalır
   for(let i=0;i<N_HAZ;i++){ const h=hazards[i];
     if(!h.alive){ if(i<want){ h.wait-=dt; if(h.wait<=0) placeHaz(h); } continue; }
     h.t+=dt; h.grow=Math.min(1,h.grow+dt*1.5);
     const dc=Math.hypot(h.x-WORLD.c.x,h.z-WORLD.c.z);
     if(i>=want || dc>WORLD.AR*1.1 || h.r>WORLD.r*.75 || h.r<WORLD.r*.18){ h.alive=false; h.g.visible=false; h.wait=rand(1,4); continue; }
-    for(const e of ents){ if(!e.alive || e.boss || e.shield>0 || e.hitCd>0 || e.r<=h.r*1.15) continue;
+    for(const e of ents){ if(!e.alive || e.boss || e.shield>0 || e.guard>0 || e.hitCd>0 || e.r<=h.r*1.15) continue;
       const dx=e.pos.x-h.x, dz=e.pos.z-h.z, rr=e.r+h.r*.7; if(dx>rr||dx<-rr||dz>rr||dz<-rr) continue;
       if(dx*dx+dz*dz<rr*rr){ blast(e,h); break; } } }
+}
+
+// ---------- modlar ve günlük kurallar ----------
+const MODES = { klasik:'Klasik', zaman:'Zamana Karşı', hayatta:'Hayatta Kalma', gunluk:'Günlük Evren' };
+const MODE_INFO = { klasik:'Büyü, rakipleri geç, son düşmanı yut.', zaman:'3 dakikada ulaşabildiğin en yüksek kütle.',
+  hayatta:'Büyüyemezsin, herkes senden büyük. Ne kadar dayanırsın?', gunluk:'' };
+let mode = MODES[store.get('kozmik_mode')] ? store.get('kozmik_mode') : 'klasik';
+const today = new Date().toISOString().slice(0,10);
+const DAILY_RULES = [['haz','çift antimadde'],['decay','hızlı erime'],['pu','bol güçlendirme'],['riv','hızlı rakipler'],['evt','sık olaylar'],['rock','zengin kayalar']];
+const daily = (()=>{ let h=0; for(const c of today) h=(h*31+c.charCodeAt(0))>>>0; const a=h%6, b=(a+1+(h>>>3)%5)%6; return [DAILY_RULES[a],DAILY_RULES[b]]; })();
+MODE_INFO.gunluk = 'Bugünün kuralları: '+daily[0][1]+' ve '+daily[1][1]+'. Herkes aynı gün aynı kurallarla oynar.';
+const rule = k => mode==='gunluk' && (daily[0][0]===k || daily[1][0]===k);
+const recKey = () => 'kozmik_rec_'+mode+(mode==='gunluk' ? '_'+today : '');
+const modeRec = () => +store.get(recKey())||0;
+const score = () => mode==='hayatta' ? playTime : best;
+const scoreText = v => mode==='hayatta' ? Math.floor(v)+' sn' : Math.floor(v).toLocaleString('tr');
+const fmtT = v => Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0');
+// paylaşılan skor bağlantısı: ?r=ad&s=skor&m=mod
+let rivalShare=null;
+{ const P=new URLSearchParams(location.search), sc=+P.get('s');
+  if(sc>0){ rivalShare={ n:(P.get('r')||'Arkadaşın').slice(0,14), s:sc, m:MODES[P.get('m')] ? P.get('m') : 'klasik', beaten:false }; mode=rivalShare.m; } }
+// görünümler başarıyla açılır: ilk ikisi açık, sonrakiler toplam ilerlemeyle
+const UNLOCK = [null,null,['25 gezegen parçala',()=>stats.eaten,25],['5 rakip ele',()=>stats.rivals,5],['Son düşmanı yen',()=>stats.wins,1]];
+const unlocked = v => v<2 || UNLOCK[v][1]()>=UNLOCK[v][2];
+function pickLook(t){ if(fav[t]!=null && unlocked(fav[t]%5)) return fav[t]%5; const o=[0,1,2,3,4].filter(unlocked); return o[Math.random()*o.length|0]; }
+let slowT=0, evoT=0;
+const dP = e => Math.hypot(e.pos.x-player.pos.x, e.pos.z-player.pos.z);
+function hurt(e, frac, n){ // kütlenin bir kısmını kızgın parça olarak saçar
+  const loss=Math.min(Math.max(0,e.mass-6), e.mass*frac); e.mass-=loss; e.hitCd=1.2; e.flash=.8; e.hitI=.8;
+  for(let q=0;q<n;q++){ const an=rand(0,6.283), sp=speedOf(e.r)*rand(.5,1);
+    dropDebris(e.pos.x+Math.cos(an)*e.r, e.pos.z+Math.sin(an)*e.r, Math.max(1,loss*.9/n), Math.cos(an)*sp, Math.sin(an)*sp, .7, true); }
+  burst(e.pos.x, 0, e.pos.z, 30, e.r*4+8, e.r*.3+.3, 1,.6,.2, .9);
+}
+
+// ---------- güçlendirmeler ve olay nesneleri ----------
+const PU = { mag:['MIKNATIS',0x6fe3ff,12], spd:['HIZ',0x7dff9a,10], grd:['KALKAN',0xffd76a,8], dbl:['ÇİFT KÜTLE',0xff8a3a,12], comet:['',0xfff2a0,0], worm:['',0xb98cff,0] };
+const puT = { mag:0, spd:0, dbl:0 };
+const N_PU=8, pickups=[]; // 0-5 güçlendirme, 6 kuyruklu yıldız, 7 solucan deliği
+{ const tex=glowTex([[0,'#fff'],[.18,'#fffc'],[.5,'#fff4'],[1,'#fff0']]), geo=new THREE.OctahedronGeometry(1,0);
+  for(let i=0;i<N_PU;i++){ const g=new THREE.Group(), core=new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color:0xffffff })),
+      glow=new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, blending:THREE.AdditiveBlending, depthWrite:false, transparent:true }));
+    core.scale.setScalar(.6); glow.scale.setScalar(4.5); g.add(core, glow); g.visible=false; scene.add(g);
+    pickups.push({ g, core, glow, kind:'mag', x:0, z:0, r:1, alive:false, t:0, wait:rand(4,12), vx:0, vz:0, life:0 }); } }
+function placePU(p, kind, x, z, r, life, vx=0, vz=0){ p.kind=kind; p.x=x; p.z=z; p.r=r; p.life=life; p.vx=vx; p.vz=vz; p.alive=true; p.t=0;
+  p.core.material.color.setHex(PU[kind][1]); p.glow.material.color.setHex(PU[kind][1]); }
+function spawnPU(p){ const ang=rand(0,6.283), d=WORLD.r*rand(12,40)+rand(40,200);
+  placePU(p, ['mag','spd','grd','dbl'][Math.random()*4|0], WORLD.c.x+Math.cos(ang)*d, WORLD.c.z+Math.sin(ang)*d, Math.max(.8,WORLD.r*.3), 60); }
+function takePU(p){ p.alive=false; p.g.visible=false; p.wait=rand(8,18); const k=p.kind; blip(660,.25,.08,1.5); buzz(20);
+  burst(p.x,0,p.z, 40, player.r*4+8, player.r*.25+.3, 1,1,1, .8);
+  if(k==='comet'){ const rw=Math.max(10,player.mass*.15); player.mass+=rw; toast('Altın kuyruklu yıldız! +'+Math.floor(rw).toLocaleString('tr'), '#fff2a0'); return; }
+  if(k==='worm'){ const an=rand(0,6.283), d=WORLD.AR*.55, dx=Math.cos(an)*d, dz=Math.sin(an)*d;
+    player.pos.x+=dx; player.pos.z+=dz; camera.position.x+=dx; camera.position.z+=dz; player.shield=Math.max(player.shield,2.5);
+    toast('Solucan deliği: başka bir bölgedesin', '#b98cff'); flashAt(player.pos.x,player.pos.z,player.r*2); return; }
+  if(k==='grd') player.guard=Math.max(player.guard||0, PU.grd[2]); else puT[k]=PU[k][2];
+  toast(PU[k][0]+'!', '#'+PU[k][1].toString(16).padStart(6,'0')); misAdd('pu');
+}
+function stepPickups(dt){
+  const playing=state==='play' && player.alive, want = playing && mode!=='hayatta' ? (rule('pu') ? 6 : 3) : 0;
+  for(const k in puT) if(puT[k]>0) puT[k]-=dt;
+  for(let i=0;i<N_PU;i++){ const p=pickups[i];
+    if(!p.alive){ if(i<want){ p.wait-=dt; if(p.wait<=0) spawnPU(p); } continue; }
+    p.t+=dt; p.life-=dt; p.x+=p.vx*dt; p.z+=p.vz*dt;
+    if(p.kind==='comet' && Math.random()<.7) burst(p.x,0,p.z, 1, p.r*2, p.r*.8, 1,.9,.5, .7);
+    const d=Math.hypot(p.x-WORLD.c.x, p.z-WORLD.c.z);
+    if(!playing || p.life<=0 || d>WORLD.AR*1.1 || (i<6 && i>=want)){ p.alive=false; p.g.visible=false; p.wait=rand(4,10); continue; }
+    if(d<player.r+p.r*1.2) takePU(p); }
+}
+
+// ---------- olaylar ----------
+let evT=50, evMark=null;
+function novaBlow(e){ const R=e.r;
+  impactFx(e.pos.x, e.pos.z, R*2.2, R*.3); burst(e.pos.x,0,e.pos.z, 200, R*9+20, R*.3+.4, 1,.8,.4, 2);
+  for(let q=0;q<14;q++){ const an=q/14*6.283+rand(-.2,.2), sp=speedOf(R)*rand(1.4,2.2);
+    dropDebris(e.pos.x+Math.cos(an)*R, e.pos.z+Math.sin(an)*R, Math.max(1,e.mass*.7/14), Math.cos(an)*sp, Math.sin(an)*sp, 1, true); }
+  for(const o of ents){ if(o===e || !o.alive || o.boss || o.shield>0 || o.guard>0) continue;
+    const dx=o.pos.x-e.pos.x, dz=o.pos.z-e.pos.z, d=Math.hypot(dx,dz); if(d>R*5+o.r) continue;
+    o.mass=Math.max(6,o.mass*.7); o.flash=1; o.hitI=1; o.pos.x+=dx/(d+.01)*R*1.5; o.pos.z+=dz/(d+.01)*R*1.5;
+    if(o.isPlayer){ toast('Süpernova dalgası! Kütlenin %30\'u gitti', '#ff8a6a'); shake=1.2; buzz(150); } }
+  e.alive=false; e.dieT=.4; e.dieBy=null; e.nova=0; e.respawn=rand(2,4);
+}
+function startEvent(){
+  const r=WORLD.r, fx=Math.sin(player.a), fz=Math.cos(player.a), k=Math.random();
+  if(k>=.6 && k<.82){ // süpernova: yakındaki bir gezegen
+    let t=null, td=r*45+300; for(const e of ents){ if(!e.alive || e.isPlayer || e.rival || e.boss || e.nova>0 || e.r>r*3.3) continue; const d=dP(e); if(d<td){ td=d; t=e; } }
+    if(t){ t.nova=9; toast('Süpernova! '+t.name+' 9 sn sonra patlayacak', '#ff8a3a'); boom(.5); return; } }
+  if(k>=.82){ const sd=rand(-1,1)*r*8; placePU(pickups[7], 'worm', player.pos.x+fx*(r*16+40)+fz*sd, player.pos.z+fz*(r*16+40)-fx*sd, Math.max(1.2,r*.7), 25);
+    toast('Solucan deliği açıldı', '#b98cff'); return; }
+  if(k>=.34 && k<.6){ const sd=Math.random()<.5?1:-1, sp=speedOf(r);
+    placePU(pickups[6], 'comet', player.pos.x+fx*(r*22+60)+fz*sd*(r*26+80), player.pos.z+fz*(r*22+60)-fx*sd*(r*26+80), Math.max(1,r*.45), 22, -fz*sd*sp*1.05+fx*sp*.6, fx*sd*sp*1.05+fz*sp*.6);
+    toast('Altın kuyruklu yıldız geçiyor, yakala!', '#fff2a0'); return; }
+  const an=player.a+rand(-.8,.8), d=r*rand(18,28)+40, cx=player.pos.x+Math.sin(an)*d, cz=player.pos.z+Math.cos(an)*d;
+  for(let q=0;q<90;q++){ const a2=rand(0,6.283), rr=Math.sqrt(Math.random())*(r*7+20); dropDebris(cx+Math.cos(a2)*rr, cz+Math.sin(a2)*rr, Math.max(1,WORLD.mass*rand(.003,.012)), 0,0,0,false); }
+  evMark={ x:cx, z:cz, t:25 }; toast('Göktaşı yağmuru! Radardaki sarı halkaya git', '#ffd76a');
+}
+function stepEvents(dt){ if(state!=='play' || !player.alive) return;
+  if(evMark){ evMark.t-=dt; if(evMark.t<=0) evMark=null; }
+  evT-=dt; if(evT<=0){ evT=rand(45,75)*(rule('evt') ? .5 : 1); startEvent(); } }
+
+// ---------- görevler ve kombo ----------
+const MISSIONS = [
+  { k:'eat',   t:n=>n+' gezegen parçala', n:()=>2+(Math.random()*3|0) },
+  { k:'rock',  t:n=>n+' kaya topla', n:()=>15+(Math.random()*3|0)*5 },
+  { k:'grow',  t:n=>'Kütleni %'+n+' artır', n:()=>40 },
+  { k:'pu',    t:n=>'Bir güçlendirme topla', n:()=>1 },
+  { k:'abil',  t:n=>'Gücünü '+n+' kez kullan', n:()=>2, ok:()=>player.type>=2 },
+  { k:'combo', t:n=>'x'+n+' kombo yap', n:()=>3 },
+  { k:'calm',  t:n=>n+' sn hızlanmadan ve atılmadan ilerle', n:()=>30 },
+  { k:'rival', t:n=>'Bir rakibi ele', n:()=>1, ok:()=>rivals.some(b=>b.alive && eats(player,b)) },
+];
+let mis=null, misWait=8, misDone=0, comboN=0, comboT=0;
+function newMission(){ let m; do{ m=MISSIONS[Math.random()*MISSIONS.length|0]; }while(m.ok && !m.ok()); const n=m.n(); mis={ k:m.k, n, p:0, text:m.t(n), base:player.mass }; }
+function misAdd(k, v=1){ if(!mis || mis.k!==k) return; mis.p = k==='combo' ? Math.max(mis.p,v) : mis.p+v; if(mis.p>=mis.n) misComplete(); }
+function misComplete(){ const rw=Math.max(5,player.mass*.08); player.mass+=rw; misDone++; mis=null; misWait=5;
+  toast('Görev tamam! +'+Math.floor(rw).toLocaleString('tr')+' kütle', '#7dff9a'); blip(523,.25,.08); setTimeout(()=>blip(784,.3,.07),110); }
+function stepMissions(dt){ if(state!=='play' || !player.alive || mode==='hayatta') return;
+  if(comboT>0){ comboT-=dt; if(comboT<=0) comboN=0; }
+  if(!mis){ misWait-=dt; if(misWait<=0) newMission(); return; }
+  if(mis.k==='grow'){ mis.p=(player.mass/mis.base-1)*100; if(mis.p>=mis.n) misComplete(); }
+  else if(mis.k==='calm'){ mis.p = (player.boosting || player.dashT>0) ? 0 : mis.p+dt; if(mis.p>=mis.n) misComplete(); } }
+function comboHit(a,b){ comboN++; comboT=5;
+  if(comboN>=2){ a.mass+=b.mass*Math.min(.3,.06*(comboN-1)); blip(380+comboN*90,.2,.08,1.3); misAdd('combo',comboN); } }
+
+// ---------- aşama güçleri ----------
+const ABIL = [null,null,{ n:'Lav İzi', cd:14, d:4 },{ n:'Manyetik Kalkan', cd:18, d:4 },{ n:'Dondurma', cd:16, d:5 },{ n:'Fırtına', cd:16, d:5 },{ n:'Patlama Dalgası', cd:14, d:0 },{ n:'Büyük Çekim', cd:16, d:4 }];
+let abilCd=0, abilT=0, abilK=0, trailAcc=0; const trail=[];
+function useAbility(){ const t=player.type, A=ABIL[t]; if(state!=='play' || paused || !player.alive || !A || abilCd>0) return;
+  abilCd=A.cd; abilT=A.d; abilK=t; misAdd('abil'); blip(300,.4,.09,2); buzz(25); shockwave(player.pos.x,player.pos.z,player.r*1.2); toast(A.n+'!', '#d9c2ff');
+  const px=player.pos.x, pz=player.pos.z, pr=player.r;
+  if(t===3) player.guard=Math.max(player.guard||0, A.d);
+  if(t===4){ burst(px,0,pz, 140, pr*12+10, pr*.3+.3, .6,.9,1, 1.2);
+    for(const e of ents){ if(e.isPlayer || !e.alive || e.boss) continue; if(dP(e)<pr*10+e.r){ e.slow=A.d; e.flash=.6; } } }
+  if(t===6){ burst(px,0,pz, 220, pr*10+14, pr*.3+.4, 1,.7,.3, 1.3); boom(.8); shake=.8;
+    for(const e of ents){ if(e.isPlayer || !e.alive || e.boss) continue; const d=dP(e); if(d>pr*8+e.r) continue;
+      const k=pr*3/(d+.01); e.pos.x+=(e.pos.x-px)*k; e.pos.z+=(e.pos.z-pz)*k; // herkes savrulur, senden büyük olmayanlar parça kaybeder
+      if(!eats(e,player)) hurt(e, .25, 4); } }
+}
+function stepAbility(dt){ if(abilCd>0) abilCd-=dt; if(player.guard>0) player.guard-=dt;
+  if(abilT>0){ abilT-=dt; if(abilK!==player.type || !player.alive) abilT=0;
+    else if(abilK===2){ trailAcc+=dt; if(trailAcc>.08){ trailAcc=0; trail.push({ x:player.pos.x-Math.sin(player.a)*player.r, z:player.pos.z-Math.cos(player.a)*player.r, t:3.5, r:player.r*.9 }); } }
+    else if(Math.random()<.5){ const an=rand(0,6.283), R=player.r*(abilK===7?9:abilK===5?6:1.3), c=abilK===3?[1,.85,.4]:abilK===5?[.6,.8,1]:[.7,.4,1];
+      burst(player.pos.x+Math.cos(an)*R, 0, player.pos.z+Math.sin(an)*R, 2, player.r*1.5, player.r*.3+.2, c[0],c[1],c[2], .6); } }
+  for(let i=trail.length-1;i>=0;i--){ const p=trail[i]; p.t-=dt; if(p.t<=0){ trail.splice(i,1); continue; }
+    if(Math.random()<.25) burst(p.x,0,p.z, 1, p.r*.8, p.r*.9+.2, 1,.35,.05, .6, .8);
+    for(const e of ents){ if(e.isPlayer || !e.alive || e.boss || e.hitCd>0 || e.r>player.r*1.6) continue;
+      const dx=e.pos.x-p.x, dz=e.pos.z-p.z, rr=e.r+p.r; if(dx*dx+dz*dz<rr*rr) hurt(e, .2, 3); } }
 }
 
 // yön oku ve nişan halkası
@@ -720,7 +888,7 @@ const dashBtn=document.getElementById('dash');
 dashBtn.addEventListener('pointerdown', e=>{ e.preventDefault(); if(state==='play' && !paused) tryDash(player); });
 
 // ---------- ses ----------
-let actx=null, master=null, muted=store.get('kozmik_muted')==='1';
+let rumbleG=null, actx=null, master=null, muted=store.get('kozmik_muted')==='1';
 function initAudio(){
   if(actx) return;
   try{ actx=new (window.AudioContext||window.webkitAudioContext)(); master=actx.createGain(); master.gain.value=muted?0:1; master.connect(actx.destination);
@@ -728,6 +896,7 @@ function initAudio(){
     const lp=actx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=210; const g=actx.createGain(); g.gain.value=.045; lp.connect(g).connect(master);
     for(const f of [55,82.6,110.4]){ const o=actx.createOscillator(); o.type='sawtooth'; o.frequency.value=f; o.detune.value=rand(-8,8); o.connect(lp); o.start(); }
     const lfo=actx.createOscillator(), lg=actx.createGain(); lfo.frequency.value=.07; lg.gain.value=90; lfo.connect(lg).connect(lp.frequency); lfo.start();
+    rumbleG=actx.createGain(); rumbleG.gain.value=0; const ro=actx.createOscillator(); ro.type='sine'; ro.frequency.value=38; ro.connect(rumbleG).connect(master); ro.start();
   }catch(e){ actx=null; }
 }
 let noiseBuf=null, musicT=0, musicI=0;
@@ -770,6 +939,7 @@ const TIPS = [ [12,'İsim renkleri: <b style="color:#7dff9a">yeşil</b> yiyebili
   [50,'<b>Atılma</b>: kütlenin %8\'i karşılığı ileri fırlarsın. Kaçan avı yakalamak için kullan.'],
   [75,'Sağ üstteki sıralama gerçek bir yarış: rakipler sen görmesen de büyüyor. Birini yersen baştan başlar.'],
   [90,'<b style="color:#ff7af0">Mor dikenli küreler antimadde.</b> Dokunursan patlarsın ve kütlenin %40\'ı saçılır. Radarda mor karo olarak görünür.'],
+  [98,'<b>Güç</b>: Kızıl Gezegen olunca Q ile (telefonda GÜÇ) aşamana özel gücü kullanırsın. Sol üstte adı yazar.'],
   [105,'Kızıl Gezegen\'den sonra kütlen yavaşça <b>erir</b>. Beslenmeye devam et.'] ];
 function showHint(html, ms){ const h=$('hint'); h.innerHTML=html; h.style.opacity=1; clearTimeout(h._t); h._t=setTimeout(()=>h.style.opacity=0, ms); }
 // grafik kalitesi: otomatik ya da sabit
@@ -778,12 +948,33 @@ function applyGfx(){ tuneOff = gfx!=='auto'; prScale = gfx==='low' ? .5 : gfx===
   for(const b of document.querySelectorAll('.gfx')) b.textContent='Grafik: '+GFX[gfx]; }
 for(const b of document.querySelectorAll('.gfx')) b.onclick=()=>{ const k=Object.keys(GFX); gfx=k[(k.indexOf(gfx)+1)%k.length]; store.set('kozmik_gfx',gfx); applyGfx(); };
 applyGfx();
+const abilBtn=$('abil');
+abilBtn.addEventListener('pointerdown', e=>{ e.preventDefault(); useAbility(); });
+addEventListener('keydown', e=>{ if(e.target.tagName==='INPUT') return; if((e.code==='KeyQ'||e.code==='KeyF') && !e.repeat) useAbility(); });
+function menuInfo(){ $('modeBtn').textContent='Mod: '+MODES[mode]; const r=modeRec();
+  const nx=[2,3,4].find(v=>!unlocked(v)), open=[0,1,2,3,4].filter(unlocked).length*8;
+  $('modeInfo').innerHTML=MODE_INFO[mode]+(r>0 ? '<br>Bu moddaki rekorun: <b>'+scoreText(r)+'</b>' : '')+'<br>Açık görünüm: <b>'+open+'/40</b>'+(nx ? ' · Sıradaki: '+UNLOCK[nx][0]+' ('+Math.min(UNLOCK[nx][2],UNLOCK[nx][1]())+'/'+UNLOCK[nx][2]+')' : '');
+  $('challenge').textContent = rivalShare ? rivalShare.n+' seni bekliyor: '+MODES[rivalShare.m]+' modunda '+(rivalShare.m==='hayatta' ? rivalShare.s+' sn' : rivalShare.s.toLocaleString('tr')+' kütle')+'. Geç onu!' : ''; }
+$('modeBtn').onclick=()=>{ const k=Object.keys(MODES); mode=k[(k.indexOf(mode)+1)%k.length]; store.set('kozmik_mode',mode); menuInfo(); };
+$('toMenu').onclick=()=>{ state='menu'; $('dead').style.display='none'; $('menu').style.display='flex'; menuInfo(); };
+function shareScore(){ const sc=Math.floor(score()), url=location.origin+location.pathname+'?r='+encodeURIComponent(player.name)+'&s='+sc+'&m='+mode;
+  const text='Kozmik Obur\'da '+MODES[mode]+' modunda '+scoreText(sc)+(mode==='hayatta'?' dayandım':' kütleye ulaştım')+'. Geçebilir misin?';
+  if(navigator.share) navigator.share({ title:'Kozmik Obur', text, url }).catch(()=>{});
+  else if(navigator.clipboard) navigator.clipboard.writeText(text+' '+url).then(()=>toast('Bağlantı kopyalandı', '#7dff9a'), ()=>toast('Kopyalanamadı', '#ff8a6a')); }
+for(const b of document.querySelectorAll('.share')) b.onclick=shareScore;
+function gameOver(title, lead){ state='dead'; const sc=score(), old=modeRec();
+  $('deadTitle').textContent=title;
+  $('deadmsg').innerHTML=lead+`<br>${mode==='hayatta'?'Süre':'En yüksek kütle'}: <b>${scoreText(sc)}</b> &middot; Yutulan: <b>${eaten}</b> &middot; Elenen rakip: <b>${rivalKills}</b> &middot; Görev: <b>${misDone}</b>${sc>old && old>0 ? '<br><b>Yeni rekor!</b>' : ''}`;
+  saveStats(); saveRecord(); $('topbtns').style.display='none'; $('dead').style.display='flex';
+  boostBtn.style.display='none'; dashBtn.style.display='none'; abilBtn.style.display='none'; }
 $('howBtn').onclick=()=>{ const h=$('how'); h.style.display = h.style.display==='block' ? 'none' : 'block'; };
-function lookLabel(){ $('lookBtn').textContent = player.alive && player.type>=0 ? 'Görünüm: '+VARS[player.type][player.vari].n+' (değiştir)' : 'Görünüm'; }
-$('lookBtn').onclick=()=>{ if(!player.alive||player.type<0) return; const v=(player.vari+1)%5; setLook(player, player.type, v); fav[player.type]=v; store.set('kozmik_fav', JSON.stringify(fav)); lookLabel(); renderer.render(scene,camera); };
+function lookLabel(){ $('lookBtn').textContent = player.alive && player.type>=0 ? 'Görünüm: '+VARS[player.type][player.vari].n+' (değiştir, '+[0,1,2,3,4].filter(unlocked).length+'/5 açık)' : 'Görünüm'; }
+$('lookBtn').onclick=()=>{ if(!player.alive||player.type<0) return; let v=player.vari; do{ v=(v+1)%5; }while(!unlocked(v));
+  setLook(player, player.type, v); fav[player.type]=v; store.set('kozmik_fav', JSON.stringify(fav)); lookLabel(); renderer.render(scene,camera); };
 function showRecord(){ $('rec').textContent = record>0 ? 'Rekor: '+Math.floor(record).toLocaleString('tr')+' · En yüksek aşama: '+STAGES[stats.stage].name+' · Yutulan: '+stats.eaten+' · Elenen rakip: '+stats.rivals+' · Oyun: '+stats.games+(stats.wins?' · Zafer: '+stats.wins:'') : ''; }
-function saveRecord(){ if(best>record){ record=best; store.set('kozmik_best', String(Math.floor(record))); } showRecord(); }
-$('name').value = store.get('kozmik_name')||''; showRecord();
+function saveRecord(){ if(mode==='klasik' && best>record){ record=best; store.set('kozmik_best', String(Math.floor(record))); }
+  const sc=Math.floor(score()); if(sc>modeRec()) store.set(recKey(), String(sc)); showRecord(); menuInfo(); }
+$('name').value = store.get('kozmik_name')||''; showRecord(); menuInfo();
 function setPause(p){ if(p && state!=='play') return; paused=p; if(p) lookLabel(); $('paused').style.display=p?'flex':'none'; applyVolume(); }
 function setMute(m){ muted=m; store.set('kozmik_muted', m?'1':'0'); $('muteBtn').style.opacity=m?.4:1; applyVolume(); }
 $('pauseBtn').onclick=()=>setPause(true); $('resume').onclick=()=>setPause(false);
@@ -801,19 +992,23 @@ function startGame(){
   const f0=menuFocus(); WORLD.c.x=f0.pos.x; WORLD.c.z=f0.pos.z; WORLD.mass=START_MASS; WORLD.r=radiusOf(START_MASS); WORLD.AR=1300+WORLD.r*75;
   for(const b of ents) if(!b.isPlayer){ b.alive=false; b.group.visible=false; b.dieT=0; }
   for(const h of hazards){ h.alive=false; h.g.visible=false; h.wait=rand(0,6); }
-  spawn(player, START_MASS, true); player.shield=12; best=START_MASS; eaten=0; rivalKills=0; bossOn=false; tipI=0; camZoom=1;
+  const m0 = mode==='hayatta' ? 40 : START_MASS; WORLD.mass=m0; WORLD.r=radiusOf(m0);
+  spawn(player, m0, true); player.shield = mode==='hayatta' ? 5 : 12; best=m0; eaten=0; rivalKills=0; bossOn=false; tipI=0; camZoom=1;
+  player.guard=0; puT.mag=puT.spd=puT.dbl=0; abilCd=0; abilT=0; trail.length=0; mis=null; misWait=8; misDone=0; comboN=0; comboT=0; evT=50; evMark=null; slowT=0; evoT=0;
+  for(const p of pickups){ p.alive=false; p.g.visible=false; p.wait=rand(4,12); } for(const e of ents) e.nova=0, e.slow=0;
+  if(rivalShare) rivalShare.beaten=false; VIEW.on=true; VIEW.yaw=player.a;
   stats.games++; store.set('kozmik_stats', JSON.stringify(stats));
   for(const b of ents) if(!b.isPlayer && !b.boss){ if(b.rival){ b.rival.mass=rand(10,30); b.rival.rate=rand(.008,.013); b.respawn=rand(2,6); } else respawnBot(b); }
   freeAst.length=0; for(const a of ast) respawnAst(a, true);
   for(let n=0;n<110;n++){ const a=ast[n], an=rand(0,6.283), d=rand(6,140); placeAst(a, player.pos.x+Math.cos(an)*d, player.pos.z+Math.sin(an)*d, Math.exp(Math.pow(Math.random(),2)*1.6)); }
-  toast('12 sn koruma kalkanı', '#9fe8ff');
+  toast(mode==='hayatta' ? 'Dayan!' : mode==='zaman' ? '3 dakikan var' : '12 sn koruma kalkanı', '#9fe8ff');
   showHint(isTouch
     ? 'Gezegenin <b>hep ileri</b> gider.<br>Ekrana bas, parmağını <b>sola / sağa</b> kaydırarak dön. <b>HIZ</b> ile hızlan, <b>ATIL</b> ile avın üstüne atıl.'
     : 'Gezegenin <b>hep ileri</b> gider.<br><b>Fareyi</b> gitmek istediğin yere götür (ya da <b>A / D</b>). Hızlanmak için <b>tıkla</b> ya da <b>Boşluk</b>, atılmak için <b>Shift</b> ya da <b>sağ tık</b>.', 9000);
   camYaw = player.a; state='play';
   $('menu').style.display='none'; $('dead').style.display='none'; $('win').style.display='none'; $('paused').style.display='none';
   $('topbtns').style.display='flex';
-  if(isTouch){ boostBtn.style.display='block'; dashBtn.style.display='block'; }
+  if(isTouch){ boostBtn.style.display='block'; dashBtn.style.display='block'; abilBtn.style.display='block'; }
 }
 $('play').onclick = startGame; $('again').onclick = startGame;
 $('name').addEventListener('keydown', e=>{ if(e.key==='Enter') startGame(); });
@@ -836,12 +1031,10 @@ function eatPlanet(a,b){
   fxOn(a, ux/ul, uz/ul, Math.max(b.r*.9, a.r*.4));
   a.hitI=1; a.mat.uniforms.uHitDir.value.set(ux/ul,0,uz/ul);
   a.flash=Math.max(a.flash,.45);
-  if(b.isPlayer){ killer=a.name; state='dead'; $('deadmsg').innerHTML=`<b>${a.name}</b> sana çarptı ve seni parçaladı.<br>En yüksek kütle: <b>${Math.floor(best).toLocaleString('tr')}</b> &middot; Yutulan gezegen: <b>${eaten}</b> &middot; Elenen rakip: <b>${rivalKills}</b>${best>record?'<br><b>Yeni rekor!</b>':''}`;
-    saveStats(); saveRecord(); $('topbtns').style.display='none';
-    $('dead').style.display='flex'; boostBtn.style.display='none'; dashBtn.style.display='none'; blip(120,.5,.08); shake=1; buzz(250); }
+  if(b.isPlayer){ killer=a.name; gameOver('PARÇALANDIN', `<b>${a.name}</b> sana çarptı ve seni parçaladı.`); blip(120,.5,.08); shake=1; buzz(250); }
   else { b.respawn = rand(1.5,4);
     if(b.rival){ b.rival.mass=Math.max(rand(12,30), b.mass*.08); b.respawn=8; } // elenen rakip çok geriye düşer
-    if(a.isPlayer){ eaten++; shake=.6; buzz(35); blip(420,.35,.1,.35);
+    if(a.isPlayer){ eaten++; shake=.6; buzz(35); blip(420,.35,.1,.35); slowT=.16; comboHit(a,b); misAdd('eat'); if(b.rival) misAdd('rival');
       if(b.boss) finalWin();
       else if(b.rival){ rivalKills++; toast(`Rakip ${b.name} elendi!`, '#ffb37a'); }
       else toast(`${b.name} parçalandı!`, '#ffd76a'); } }
@@ -857,7 +1050,7 @@ function botThink(b){
   for(const o of ents){ if(o===b||!o.alive) continue;
     const d=Math.hypot(o.pos.x-b.pos.x,o.pos.z-b.pos.z);
     if(eats(o,b)){ const dd=d-o.r; if(dd<b.r*5+o.r*1.5+14 && dd<td){ td=dd; threat=o; } }
-    else if(eats(b,o) && o.r>b.r*.3 && !(o.isPlayer && playTime<45)){ /* ilk 45 sn kimse seni avlamaz */ if(d<b.r*9+50 && d<pd){ pd=d; prey=o; } } }
+    else if(eats(b,o) && o.r>b.r*.3 && !(o.isPlayer && playTime<(mode==='hayatta' ? 6 : 45))){ /* ilk 45 sn kimse seni avlamaz */ if(d<(b.r*9+50)*(mode==='hayatta' ? 3 : 1) && d<pd){ pd=d; prey=o; } } }
   b.boosting=false;
   for(const h of hazards){ if(!h.alive || b.r<=h.r*1.15) continue; const hx=b.pos.x-h.x, hz=b.pos.z-h.z, hd=Math.hypot(hx,hz);
     if(hd<b.r*2.5+h.r*2 && hx*Math.sin(b.a)+hz*Math.cos(b.a)<0 && Math.random()<.75){ b.targetA=Math.atan2(hx,hz)+(Math.random()<.5?.9:-.9); return; } } // çoğu zaman etrafından dolanır
@@ -876,22 +1069,25 @@ function botThink(b){
 function baseSpeed(e){
   if(e.isPlayer) return speedOf(e.r);
   if(e.boss) return speedOf(WORLD.r)*.7;
-  return speedOf(WORLD.r)*.8*(e.r>WORLD.r*3.3 ? .3 : Math.min(1, Math.pow(WORLD.r/e.r,.3)));
+  const sl = e.slow>0 ? .35 : 1;
+  if(mode==='hayatta' && VIEW.on) return speedOf(WORLD.r)*Math.min(1.3, .9+playTime/120)*sl; // gittikçe hızlanırlar
+  return speedOf(WORLD.r)*.8*sl*(e.r>WORLD.r*3.3 ? .3 : Math.min(1, Math.pow(WORLD.r/e.r,.3)));
 }
 // Aynı boydaki iki gezegen çarpışınca ikisi de parça kaybeder ve birbirinden seker
 function peerCrash(a,b,d){
   const nx=(a.pos.x-b.pos.x)/(d+.001), nz=(a.pos.z-b.pos.z)/(d+.001), cx=b.pos.x+nx*b.r, cz=b.pos.z+nz*b.r;
   for(const [e,sx,sz] of [[a,nx,nz],[b,-nx,-nz]]){
     e.hitCd=1.5; e.crashWith = e===a ? b : a; e.hitI=1; e.mat.uniforms.uHitDir.value.set(-sx,0,-sz); e.flash=.5;
-    const loss=Math.min(Math.max(0,e.mass-6), e.mass*.14); e.mass-=loss;
+    const loss = e.guard>0 ? 0 : Math.min(Math.max(0,e.mass-6), e.mass*.14); e.mass-=loss;
     for(let q=0;q<4;q++){ const an=Math.atan2(sz,sx)+rand(-1.4,1.4), sp=speedOf(e.r)*.6+rand(0,8);
       dropDebris(cx+Math.cos(an)*e.r*.4, cz+Math.sin(an)*e.r*.4, Math.max(1,loss*.85/4), Math.cos(an)*sp, Math.sin(an)*sp, .9, true); }
     const vx=Math.sin(e.a), vz=Math.cos(e.a), dn=vx*sx+vz*sz; if(dn<0){ e.a=Math.atan2(vx-2*dn*sx, vz-2*dn*sz); e.targetA=e.a; }
-    if(e.isPlayer){ toast('Çarpışma! −'+Math.max(1,Math.floor(loss))+' kütle', '#ff8a6a'); blip(150,.3,.1,.5); shake=1; buzz(90); } }
+    if(e.isPlayer && loss>0){ toast('Çarpışma! −'+Math.max(1,Math.floor(loss))+' kütle', '#ff8a6a'); blip(150,.3,.1,.5); shake=1; buzz(90); } }
   fxOn(b, nx, nz, Math.min(a.r,b.r)*.8);
 }
 // Kim kimi yer: çapı %12 büyük olan yer. Yıldız ve kara delikte çap az büyüdüğü için kütle de sayılır; kara delik, kara delik olmayan her şeyi yutar
 function eats(a,b){
+  if(b.guard>0) return false; // kalkan açıkken yenmezsin
   if(b.type===7 && a.type<7) return false;
   if(b.boss && !a.isPlayer) return false; // son düşmanı yalnızca sen yutabilirsin
   return a.r>b.r*1.12 || (a.type===7 && b.type<7) || (a.type>=6 && a.mass>b.mass*1.5);
@@ -912,7 +1108,7 @@ function moveEntity(e, dt){
   if(e.boosting && e.mass<=START_MASS*1.25) e.boosting=false;
   const giant = !e.isPlayer && e.r>WORLD.r*3.3;
   if(giant) e.boosting=false;
-  let sp=baseSpeed(e)*(e.boosting ? (e.isPlayer?1.9:1.5) : 1);
+  let sp=baseSpeed(e)*(e.boosting ? (e.isPlayer?1.9:1.5) : 1)*(e.isPlayer && puT.spd>0 ? 1.35 : 1);
   if(e.dashT>0){ e.dashT-=dt; sp=baseSpeed(e)*DASH_MULT; if(Math.random()<.6) burst(e.pos.x, 0, e.pos.z, 2, e.r*1.5, e.r*.4+.2, .5,.8,1, .5); }
   const fx=Math.sin(e.a), fz=Math.cos(e.a);
   e.pos.x+=fx*sp*dt; e.pos.z+=fz*sp*dt;
@@ -946,10 +1142,12 @@ function step(dt){
   }
   // botlar
   for(const b of ents){ if(b.isPlayer) continue;
+    if(b.slow>0) b.slow-=dt;
+    if(b.alive && b.nova>0){ b.nova-=dt; b.flash=Math.max(b.flash, .35+.35*Math.sin(T*14)); if(b.nova<=0) novaBlow(b); }
     if(!b.alive){ if(b.boss) continue; b.respawn-=dt;
       if(b.rival){ const rv=b.rival; // görünmeyen rakip kendi hızında büyür, ara sıra kaza geçirip küçülür
         if(state==='play'){ const goal=Math.max(best,WORLD.mass)*rv.f, k = rv.mass<goal*.5 ? 6 : rv.mass>goal*3 ? .15 : 1; // her rakibin hedefi senin kütlenin bir katı
-          rv.mass=Math.min(8e6, rv.mass*Math.exp(rv.rate*k*dt)); if(Math.random()<dt/420) rv.mass=Math.max(12, rv.mass*.5); }
+          rv.mass=Math.min(8e6, rv.mass*Math.exp(rv.rate*k*(rule('riv') ? 1.6 : 1)*dt)); if(Math.random()<dt/420) rv.mass=Math.max(12, rv.mass*.5); }
         if(b.respawn<=0){ if(state==='play' && rv.mass>WORLD.mass*.12 && rv.mass<botCap){ if(!spawn(b, rv.mass, false)) b.respawn=1; } else b.respawn=1.5; } }
       else if(b.respawn<=0) respawnBot(b);
       continue; }
@@ -964,6 +1162,8 @@ function step(dt){
   // asteroitler: çekim + yeme (canlı gezegenler düz dizilere alınır)
   let ne=0;
   for(let j=0;j<ents.length;j++){ const e=ents[j]; if(!e.alive) continue; EX[ne]=e.pos.x; EZ[ne]=e.pos.z; ER[ne]=e.r; EI[ne]=j; ne++; }
+  const stormOn = player.alive && abilT>0 && abilK===5, magK = !player.alive ? 1 : stormOn ? 4 : puT.mag>0 ? 2.6 : 1; // fırtına ve mıknatıs kayaları uzaktan çeker
+  const gainK = (puT.dbl>0 ? 2 : 1)*(rule('rock') ? 1.5 : 1);
   const cx0=WORLD.c.x, cz0=WORLD.c.z, lim2=(WORLD.AR*1.2)*(WORLD.AR*1.2), kv=Math.exp(-2*dt);
   for(let i=0;i<N_AST;i++){ const a=ast[i]; if(!a.alive) continue;
     if(a.cap){ // yakalanmış parça: gezegenin çevresinde dönerek alçalır, yüzeye değince kütle olur, sonra gömülür
@@ -976,17 +1176,17 @@ function step(dt){
         a.capAng+=a.capDir*(2.3+2.6*close)*dt;
         { const sy=a.capTilt*Math.sin(a.capAng+a.capPh), h=a.capR*Math.sqrt(1-sy*sy); // eğik yörünge: parçalar gezegenin üstünden de geçer
           a.x=e.pos.x+Math.cos(a.capAng)*h; a.z=e.pos.z+Math.sin(a.capAng)*h; a.y=a.capR*sy; }
-        if(!a.capDone && a.capT>1.2 && a.capR<er+a.r*.35){ a.capDone=true; e.mass+=a.mass; e.flash=Math.max(e.flash,.08); if(!(e.hitI>.3)){ e.hitI=.3; e.mat.uniforms.uHitDir.value.set(Math.cos(a.capAng),0,Math.sin(a.capAng)); }
+        if(!a.capDone && a.capT>1.2 && a.capR<er+a.r*.35){ a.capDone=true; e.mass+=a.mass*(e.isPlayer ? gainK : 1); if(e.isPlayer) misAdd('rock'); e.flash=Math.max(e.flash,.08); if(!(e.hitI>.3)){ e.hitI=.3; e.mat.uniforms.uHitDir.value.set(Math.cos(a.capAng),0,Math.sin(a.capAng)); }
           burst(a.x,a.y,a.z, 4, a.r*3+2, a.r*.9+.15, 1,.8,.55, .45); if(e.isPlayer) blip(500+Math.random()*300,.06,.035); }
         if(a.capDone) a.r*=Math.exp(-2.5*dt); // yüzeye karışıp erir
-        if((a.capT>1.2 && a.capR+a.r*.6<er) || a.capT>4.5){ if(!a.capDone) e.mass+=a.mass; killAst(a); }
+        if((a.capT>1.2 && a.capR+a.r*.6<er) || a.capT>4.5){ if(!a.capDone) e.mass+=a.mass*(e.isPlayer ? gainK : 1); killAst(a); }
         continue; } }
     if(a.vx||a.vz){ a.x+=a.vx*dt; a.z+=a.vz*dt; a.vx*=kv; a.vz*=kv; if(Math.abs(a.vx)+Math.abs(a.vz)<.05){a.vx=0;a.vz=0;} }
     const ax=a.x, az=a.z, cx=ax-cx0, cz=az-cz0;
     if(cx*cx+cz*cz>lim2){ respawnAst(a); continue; }
     if(a.grace>0){ a.grace-=dt; continue; }
     for(let k=0;k<ne;k++){
-      const er=ER[k], reach=Math.max(er*1.9+3, er+a.r), dx=EX[k]-ax; if(dx>reach||dx<-reach) continue; // dev kayalar da çarpışsın
+      const er=ER[k], mg=EI[k]===0 ? magK : 1, reach=Math.max(er*1.9*mg+3, er+a.r), dx=EX[k]-ax; if(dx>reach||dx<-reach) continue; // dev kayalar da çarpışsın
       const dz=EZ[k]-az; if(dz>reach||dz<-reach) continue;
       const d=Math.sqrt(dx*dx+dz*dz); if(d>reach) continue;
       const e=ents[EI[k]];
@@ -994,11 +1194,11 @@ function step(dt){
         if(d<er*1.75+a.r){ a.cap=e; a.capAng=Math.atan2(-dz,-dx); a.capR=d; a.capT=0; a.capDone=false; a.vx=0; a.vz=0;
           a.capTilt=rand(.15,.6); a.capPh=-a.capAng; // yakalandığı anda düzlemde başlar
           a.capDir = (Math.sin(e.a)*-dz-Math.cos(e.a)*-dx)>0 ? 1 : -1; break; }
-        const pull=(1-d/reach)*(10+er*1.5)*dt/(d+.001); a.x+=dx*pull; a.z+=dz*pull;
+        const pull=(1-d/reach)*(10+er*1.5)*(mg>1 ? mg*2 : 1)*dt/(d+.001); a.x+=dx*pull; a.z+=dz*pull;
       } else if(d<er+a.r){ // büyük kaya: çarp ve sek
         const push=(er+a.r-d)/(d+.001); e.pos.x+=dx*push; e.pos.z+=dz*push; EX[k]=e.pos.x; EZ[k]=e.pos.z;
         a.vx-=dx/(d+.001)*3; a.vz-=dz/(d+.001)*3; e.bump=.6;
-        if(a.r>=er && !(e.shield>0) && !(e.hitCd>0) && e.mass>8){ // kendinden büyük kayaya çarpan parça kaybeder
+        if(a.r>=er && !(e.shield>0) && !(e.guard>0) && !(e.isPlayer && stormOn) && !(e.hitCd>0) && e.mass>8){ // kendinden büyük kayaya çarpan parça kaybeder
           const loss=Math.min(e.mass-6, e.mass*(a.r>er*2 ? .35 : .18)); e.mass-=loss; e.hitCd=1.5; e.flash=.7;
           { const nx=dx/(d+.001), nz=dz/(d+.001), vx=Math.sin(e.a), vz=Math.cos(e.a), dn=vx*nx+vz*nz; // kayadan sek
             if(dn<0){ e.a=Math.atan2(vx-2*dn*nx, vz-2*dn*nz); e.targetA=e.a; } }
@@ -1010,7 +1210,7 @@ function step(dt){
     }
   }
   if(freeAst.length>30){ const a=freeAst.shift(); respawnAst(a); }
-  stepHazards(dt);
+  stepHazards(dt); stepPickups(dt); stepEvents(dt); stepAbility(dt); stepMissions(dt);
   // gezegen - gezegen
   shieldTouch=false;
   for(let i=0;i<ents.length;i++){ const a=ents[i]; if(!a.alive) continue;
@@ -1018,12 +1218,13 @@ function step(dt){
       const rr=a.r+b.r, dx0=a.pos.x-b.pos.x;
       const hi=a.r>=b.r?a:b, lo=hi===a?b:a;
       // çekim alanı: büyük gezegen yakınındaki küçüğü kendine sürükler; yıldızda geniş, kara delikte çok geniş
-      const gr=hi.r*(hi.type===7?4.5:hi.type===6?3:2.2)+lo.r;
+      const bp = hi.isPlayer && abilT>0 && abilK===7; // büyük çekim gücü
+      const gr=hi.r*(bp?12:hi.type===7?4.5:hi.type===6?3:2.2)+lo.r;
       if(dx0>gr||dx0<-gr) continue;
       const d=Math.hypot(dx0,a.pos.z-b.pos.z);
       if(d>gr) continue;
       if(d>rr && eats(hi,lo) && !(lo.shield>0) && !(hi.shield>0)){
-        const fall=1-(d-hi.r)/(gr-hi.r), k=(hi.isPlayer?(hi.type===7?.42:.6):.4)*(hi.type===7?1:hi.type===6?.8:.6)*fall*baseSpeed(lo)*dt/d; // oyuncuya karşı zayıf: kaçılabilir
+        const fall=1-(d-hi.r)/(gr-hi.r), k=(hi.isPlayer?(hi.type===7?.42:.6):.4)*(hi.type===7?1:hi.type===6?.8:.6)*(bp?6:1)*fall*baseSpeed(lo)*dt/d; // oyuncuya karşı zayıf: kaçılabilir
         lo.pos.x+=(hi.pos.x-lo.pos.x)*k; lo.pos.z+=(hi.pos.z-lo.pos.z)*k; }
       if(d>rr) continue;
       // kalkanlı gezegen ne yenir ne yer
@@ -1044,15 +1245,19 @@ function step(dt){
       if(e.mass>botCap*1.3 && !e.leaving){ e.leaving=true; e.away=true; } } // seni fazla geçti: uzaklaşır
     else if(!e.isPlayer && !e.boss && e.mass>botCap) e.mass=botCap; // sıradan botlar oyuncunun birkaç aşama üstünü geçemez
     // kütle erimesi: büyüdükçe hızlanır; bulunduğun aşamanın altına düşürmez, ilk iki aşamada yoktur
-    if(e.type>=2 && !e.boss){ const fl=STAGES[e.type].min; if(e.mass>fl) e.mass=Math.max(fl, e.mass-e.mass*decayRate(e.type)*dt); }
+    if(e.type>=2 && !e.boss){ const fl=STAGES[e.type].min; if(e.mass>fl) e.mass=Math.max(fl, e.mass-e.mass*decayRate(e.type)*(rule('decay') ? 2 : 1)*dt); }
     const full=radiusOf(e.mass);
     if(e.leaving || e.away){ e.r-=e.r*Math.min(1,dt*3); if(e.r<full*.06){ e.away=false; if(e.rival){ e.alive=false; e.group.visible=false; e.respawn=3; } else respawnBot(e); continue; } }
     else e.r+=(full-e.r)*Math.min(1,dt*5);
-    if(applyType(e) && e.isPlayer){ toast('EVRİM: '+STAGES[e.type].name+' ('+VARS[e.type][e.vari].n+')', '#9fe8ff'); blip(330,.5,.08); setTimeout(()=>blip(495,.5,.07),120); }
+    if(applyType(e) && e.isPlayer){ evoT=1.8; abilCd=0; abilT=0; /* yeni aşama, yeni güç hazır */ shockwave(e.pos.x,e.pos.z,e.r*1.5); toast('EVRİM: '+STAGES[e.type].name+' ('+VARS[e.type][e.vari].n+')', '#9fe8ff'); blip(330,.5,.08); setTimeout(()=>blip(495,.5,.07),120); }
     e.flash=Math.max(0,e.flash-dt*1.2); if(e.hitCd>0) e.hitCd-=dt;
   }
+  if(player.alive && state==='play'){
+    if(mode==='hayatta') player.mass=Math.min(player.mass,40); // büyüyemezsin
+    if(mode==='zaman' && playTime>=180){ killer=''; gameOver('SÜRE DOLDU', 'Üç dakika bitti.'); blip(262,.5,.08); }
+    if(rivalShare && !rivalShare.beaten && rivalShare.m===mode && score()>rivalShare.s){ rivalShare.beaten=true; toast(rivalShare.n+' geride kaldı!', '#7dff9a'); blip(523,.3,.08); } }
   if(player.alive){ best=Math.max(best,player.mass);
-    if(!bossOn && player.mass>=GOAL && spawn(boss, player.mass*1.6, false)){ bossOn=true; // son düşman
+    if(!bossOn && (mode==='klasik'||mode==='gunluk') && player.mass>=GOAL && spawn(boss, player.mass*1.6, false)){ bossOn=true; // son düşman
       toast('SON DÜŞMAN: Büyük Yutucu uyandı!', '#ff6a6a'); boom(1); shake=1; buzz([120,80,120]);
       showHint('<b>Büyük Yutucu</b> seni kovalıyor. Onu yutmak için kütlen onunkinin <b>1,5 katı</b> olmalı. O zamana kadar kaç ve beslen.', 10000); } }
 }
@@ -1096,7 +1301,8 @@ function updateScene(dt, t){
   VIEW.on=playing; VIEW.yaw=camYaw;
   camR += (focus.r-camR)*Math.min(1,dt*2.5);
   const fx=Math.sin(camYaw), fz=Math.cos(camYaw);
-  camZoom += ((warnOn && state==='play' ? 1.5 : 1)-camZoom)*Math.min(1,dt*1.8); // arkadan avcı geliyorsa kamera geri çekilir
+  if(evoT>0) evoT-=dt;
+  camZoom += (Math.max(warnOn && state==='play' ? 1.5 : 1, evoT>0 ? 1.8 : 1)-camZoom)*Math.min(1,dt*1.8); // evrimde yeni boyutunu görürsün; // arkadan avcı geliyorsa kamera geri çekilir
   const dist=(camR*3.9+4.5)*camZoom, h=(camR*1.5+1.8)*camZoom; // yakın ve alçak kamera: gezegenler iri görünür
   camTarget.set(focus.pos.x-fx*dist, h, focus.pos.z-fz*dist);
   camera.position.lerp(camTarget, state==='play'?Math.min(1,dt*12):Math.min(1,dt*3));
@@ -1125,7 +1331,7 @@ function updateScene(dt, t){
     e.group.position.copy(e.pos); e.group.scale.setScalar(e.r);
     e.body.rotation.y += e.spin*dt;
     const u=e.mat.uniforms;
-    u.uFlash.value=Math.max(e.flash, e.shield>0 ? .14+.1*Math.sin(t*7) : 0); e.ringMat.uniforms.uRad.value=e.r;
+    u.uFlash.value=Math.max(e.flash, (e.shield>0||e.guard>0) ? .14+.1*Math.sin(t*7) : e.slow>0 ? .16 : 0); e.ringMat.uniforms.uRad.value=e.r;
     if(e.type===7){ e.ring.rotation.z += dt*.8; e.halo.quaternion.copy(camera.quaternion); }
     const d=Math.hypot(e.pos.x-cp.x, cp.y, e.pos.z-cp.z), px=e.r/d*pxK; // ekrandaki yarıçap (piksel)
     u.uOct.value = px>110 ? 5 : px>40 ? 4 : px>14 ? 3 : 2;
@@ -1144,6 +1350,8 @@ function updateScene(dt, t){
   for(const h of hazards){ h.g.visible=h.alive; if(!h.alive) continue;
     const k=h.r*h.grow*(1+.06*Math.sin(h.t*5)); h.g.position.set(h.x,0,h.z); h.g.scale.setScalar(k);
     h.spikes.rotation.y=h.t*.9; h.spikes.rotation.x=h.t*.6; h.glow.material.opacity=.7+.3*Math.sin(h.t*5); }
+  for(const p of pickups){ p.g.visible=p.alive; if(!p.alive) continue;
+    p.g.position.set(p.x, 0, p.z); p.g.scale.setScalar(p.r*(1+.12*Math.sin(p.t*4))); p.core.rotation.y=p.t*2; p.core.rotation.x=p.t*1.3; }
   // görüş dışındaki en yakın avcı için kenar uyarısı
   let warn=false;
   if(threat){ const dx=threat.pos.x-player.pos.x, dz=threat.pos.z-player.pos.z, ang=Math.atan2(-dx*fz+dz*fx, dx*fx+dz*fz);
@@ -1161,6 +1369,16 @@ function updateHud(dt){
   hudT-=dt; if(hudT>0) return; hudT=.2;
   const live=state==='play';
   $('stats').style.display = live?'block':'none';
+  if(live){ const A=ABIL[player.type<0?0:player.type];
+    $('abilInfo').textContent = !A ? 'Güç: Kızıl Gezegen\'de açılır' : abilT>0 ? A.n+' etkin' : abilCd>0 ? A.n+': '+Math.ceil(abilCd)+' sn' : A.n+' hazır'+(isTouch?'':' (Q)'); abilBtn.classList.toggle('cd', !A || abilCd>0);
+    let pu=''; for(const k in puT) if(puT[k]>0) pu+=PU[k][0]+' '+Math.ceil(puT[k])+'   '; if(player.guard>0) pu+='KALKAN '+Math.ceil(player.guard); $('puInfo').textContent=pu;
+    $('mission').textContent = mis ? 'Görev: '+mis.text+' ('+Math.min(mis.n,Math.floor(mis.p))+'/'+mis.n+')' : '';
+    $('combo').textContent = comboN>=2 ? 'KOMBO x'+comboN : '';
+    $('timer').textContent = mode==='zaman' ? fmtT(Math.max(0,180-playTime)) : mode==='hayatta' ? fmtT(playTime) : '';
+    // yakındaki devin uğultusu
+    if(rumbleG){ let v=0; for(const e of ents){ if(e.isPlayer || !e.alive || e.r<player.r*3.3) continue; v=Math.max(v, 1-(dP(e)-e.r)/(e.r*2)); }
+      rumbleG.gain.setTargetAtTime(Math.max(0,Math.min(1,v))*.16, actx.currentTime, .3); } }
+  else { $('combo').textContent=''; $('timer').textContent=''; if(rumbleG) rumbleG.gain.setTargetAtTime(0, actx.currentTime, .2); }
   if(live){ const s=player.type<0?0:player.type; $('stage').textContent=STAGES[s].name+' · '+VARS[s][player.vari||0].n; $('mass').textContent='Kütle: '+Math.floor(player.mass).toLocaleString('tr')+(s>=2 && player.mass>STAGES[s].min ? '  (erime −'+(player.mass*decayRate(s)).toFixed(player.mass<2000?1:0)+'/sn)' : '');
     { const cd=player.dashCd>0; $('dashInfo').textContent = player.mass<20 ? 'Atılma: 20 kütle gerekir' : cd ? 'Atılma: '+player.dashCd.toFixed(1)+' sn' : 'Atılma hazır'; dashBtn.classList.toggle('cd', cd||player.mass<20); }
     const nx=STAGES[s+1]; if(nx){ $('barfill').style.width=Math.max(0,Math.min(100,(player.mass-STAGES[s].min)/(nx.min-STAGES[s].min)*100))+'%'; $('next').textContent='Sonraki: '+nx.name+' ('+nx.min.toLocaleString('tr')+')'; }
@@ -1183,6 +1401,9 @@ function updateHud(dt){
   const W=280, R=W/2-6; mctx.clearRect(0,0,W,W);
   mctx.strokeStyle='#6fe3ffaa'; mctx.lineWidth=2; mctx.beginPath(); mctx.arc(W/2,W/2,R,0,6.283); mctx.stroke();
   mctx.strokeStyle='#6fe3ff2a'; mctx.lineWidth=1; mctx.beginPath(); mctx.arc(W/2,W/2,R*.5,0,6.283); mctx.moveTo(W/2-R,W/2); mctx.lineTo(W/2+R,W/2); mctx.moveTo(W/2,W/2-R); mctx.lineTo(W/2,W/2+R); mctx.stroke();
+  if(evMark){ const x=W/2-(evMark.x-WORLD.c.x)/WORLD.AR*R, y=W/2-(evMark.z-WORLD.c.z)/WORLD.AR*R; if(Math.hypot(x-W/2,y-W/2)<R){ mctx.strokeStyle='#ffd76a'; mctx.lineWidth=3; mctx.beginPath(); mctx.arc(x,y,9,0,6.283); mctx.stroke(); } }
+  for(const p of pickups){ if(!p.alive) continue; const x=W/2-(p.x-WORLD.c.x)/WORLD.AR*R, y=W/2-(p.z-WORLD.c.z)/WORLD.AR*R;
+    if(Math.hypot(x-W/2,y-W/2)>R) continue; mctx.fillStyle='#'+PU[p.kind][1].toString(16).padStart(6,'0'); mctx.fillRect(x-3.5,y-3.5,7,7); }
   mctx.fillStyle='#ff5af0';
   for(const h of hazards){ if(!h.alive) continue; const x=W/2-(h.x-WORLD.c.x)/WORLD.AR*R, y=W/2-(h.z-WORLD.c.z)/WORLD.AR*R;
     if(Math.hypot(x-W/2,y-W/2)>R) continue; mctx.beginPath(); mctx.moveTo(x,y-5); mctx.lineTo(x+5,y); mctx.lineTo(x,y+5); mctx.lineTo(x-5,y); mctx.fill(); }
@@ -1195,14 +1416,15 @@ function updateHud(dt){
 
 const clock=new THREE.Clock(); let T=0;
 function frame(){
-  const raw=clock.getDelta(), dt=Math.min(raw, .05);
+  const raw=clock.getDelta(); let dt=Math.min(raw, .05);
+  if(slowT>0){ slowT-=raw; dt*=.3; } // parçalama anında kısa ağır çekim
   if(!paused){ T+=dt; step(dt); updateScene(dt,T); if(raw<.25) tuneQuality(raw,T); }
   updateHud(dt); music(dt);
   renderer.render(scene,camera);
   requestAnimationFrame(frame);
 }
 frame();
-window.__game={hazards,ents,player,ast,startGame,renderer,rivals,boss,setLook,get bossOn(){return bossOn;},get won(){return won;},get state(){return state;},get quality(){return {prScale,frameEma,tuneOff};}};
+window.__game={pickups,useAbility,startEvent,get mode(){return mode;},set mode(v){mode=v;},get mis(){return mis;},get combo(){return comboN;},get abil(){return {abilCd,abilT};},puT,hazards,ents,player,ast,startGame,renderer,rivals,boss,setLook,get bossOn(){return bossOn;},get won(){return won;},get state(){return state;},get quality(){return {prScale,frameEma,tuneOff};}};
 </script>
 </body>
 </html>
