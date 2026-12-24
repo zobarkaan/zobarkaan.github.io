@@ -1,0 +1,9 @@
+// Cosmivore çevrimiçi sunucusu. Yayınlama: bu klasörde "npx wrangler deploy"
+{
+  "name": "cosmivore-online",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "cosmivore-online.dekazogames.com", "custom_domain": true }],
+  "durable_objects": { "bindings": [{ "name": "ODA", "class_name": "Oda" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Oda"] }]
+}
