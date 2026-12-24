@@ -138,8 +138,8 @@ planet,space,blackhole,grow,eating,galaxy,star,asteroid,meteor,offline,action,su
 
 ## İki mağaza için ortak
 
-- Gizlilik politikası: https://zobarkaan.github.io/planet/gizlilik.html
-- Web sitesi: https://zobarkaan.github.io/
+- Gizlilik politikası: https://dekazogames.com/cosmivore/privacy
+- Web sitesi: https://dekazogames.com/
 - Veri güvenliği / uygulama gizliliği: veri toplanmıyor, veri paylaşılmıyor
 - Reklam: yok · Uygulama içi satın alma: yok
 - Yaş anketi: hafif, gerçekçi olmayan şiddet (gezegenler çarpışıp parçalanır); kan, kumar, sohbet yok
