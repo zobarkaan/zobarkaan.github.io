@@ -1,0 +1,8 @@
+{
+  "appId": "com.dekazogames.cosmivore",
+  "appName": "Cosmivore",
+  "webDir": "www",
+  "backgroundColor": "#02030a",
+  "ios": { "contentInset": "never", "scrollEnabled": false },
+  "plugins": { "SystemBars": { "hidden": true } }
+}
