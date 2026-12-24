@@ -32,7 +32,7 @@
   #board{right:calc(14px + var(--sr));top:calc(12px + var(--st));font-size:13px;min-width:180px;padding:10px 14px 11px}
   #board b{display:block;font-size:11px;color:var(--c);margin-bottom:5px;letter-spacing:2.5px;border-bottom:1px solid #6fe3ff33;padding-bottom:4px}
   #board div{display:flex;justify-content:space-between;gap:14px;line-height:1.55}
-  #board .me{color:#ffd76a;font-weight:700;text-shadow:0 0 8px #ffd76a88}
+  #board .hum{color:#6fe3ff} #board .me{color:#ffd76a;font-weight:700;text-shadow:0 0 8px #ffd76a88}
   #map{left:calc(16px + var(--sl));bottom:calc(16px + var(--sb));width:140px;height:140px;border-radius:50%;background:radial-gradient(#0a183099,#06101fd9);box-shadow:0 0 18px #2aa8ff33}
   #toast{left:50%;top:18%;transform:translateX(-50%);font-size:23px;font-weight:800;letter-spacing:2px;text-transform:uppercase;opacity:0;transition:opacity .4s;white-space:nowrap}
   #boost{position:fixed;right:calc(22px + var(--sr));bottom:calc(26px + var(--sb));width:84px;height:84px;border-radius:50%;border:2px solid #ffffff66;
@@ -158,6 +158,8 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 import { T as TX, TL, N, LANG, LANG_NAMES, nextLang } from './diller.js'; // bütün metinler diller.js'te
+import { makeNet } from './online.js';
+let NET = { on:false }; // çevrimiçi kip (en altta kurulur)
 
 // ---------- ayarlar ----------
 const N_AST = 3600, N_BOTS = 32, N_RIV = 8, START_MASS = 12, GOAL = 1e6; // GOAL: son düşmanın uyandığı kütle
@@ -461,7 +463,7 @@ function labelSprite(text){
     g.shadowColor='#000'; g.shadowBlur=8; g.fillStyle='#fff'; g.fillText(text,128,34); tex.needsUpdate=true; };
   draw(); labelDraws.push(draw);
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:.9}));
-  s.scale.set(3.2,.8,1); s.position.y=1.75; return s;
+  s.scale.set(3.2,.8,1); s.position.y=1.75; s.setText=t=>{ if(t!==text){ text=t; draw(); } }; return s;
 }
 
 const haloGeo = new THREE.RingGeometry(1.02,1.16,64);
@@ -513,7 +515,7 @@ function applyType(e){
   const t = stageOf(e.mass);
   if(t === e.type) return false;
   const grew = t > e.type && e.type >= 0;
-  setLook(e, t, e.isPlayer ? pickLook(t) : Math.random()*5|0); // oyuncuda yalnızca açılmış görünümler
+  setLook(e, t, e.isPlayer ? pickLook(t) : e.nid ? e.gor|0 : Math.random()*5|0); // oyuncuda yalnızca açılmış görünümler
   if(grew) e.flash = 1;
   return grew;
 }
@@ -735,14 +737,14 @@ function stepHazards(dt){
     h.t+=dt; h.grow=Math.min(1,h.grow+dt*1.5);
     const dc=Math.hypot(h.x-WORLD.c.x,h.z-WORLD.c.z);
     if(i>=want || dc>WORLD.AR*1.1 || h.r>WORLD.r*.75 || h.r<WORLD.r*.18){ h.alive=false; h.g.visible=false; h.wait=rand(1,4); continue; }
-    for(const e of ents){ if(!e.alive || e.boss || e.titan || e.shield>0 || e.guard>0 || e.hitCd>0 || e.r<=h.r*1.15) continue;
+    for(const e of ents){ if(!e.alive || e.nid || e.boss || e.titan || e.shield>0 || e.guard>0 || e.hitCd>0 || e.r<=h.r*1.15) continue;
       const dx=e.pos.x-h.x, dz=e.pos.z-h.z, rr=e.r+h.r*.7; if(dx>rr||dx<-rr||dz>rr||dz<-rr) continue;
       if(dx*dx+dz*dz<rr*rr){ blast(e,h); break; } } }
 }
 
 // ---------- modlar ve günlük kurallar ----------
-const MODES = { klasik:TX('m_klasik'), zaman:TX('m_zaman'), hayatta:TX('m_hayatta'), gunluk:TX('m_gunluk') };
-const MODE_INFO = { klasik:TX('i_klasik'), zaman:TX('i_zaman'), hayatta:TX('i_hayatta'), gunluk:'' };
+const MODES = { klasik:TX('m_klasik'), zaman:TX('m_zaman'), hayatta:TX('m_hayatta'), gunluk:TX('m_gunluk'), online:TX('m_online') };
+const MODE_INFO = { klasik:TX('i_klasik'), zaman:TX('i_zaman'), hayatta:TX('i_hayatta'), gunluk:'', online:TX('i_online') };
 let mode = MODES[store.get('kozmik_mode')] ? store.get('kozmik_mode') : 'klasik';
 const today = new Date().toISOString().slice(0,10);
 const DAILY_RULES = ['haz','decay','pu','riv','evt','rock'].map(k=>[k,TX('d_'+k)]);
@@ -819,7 +821,7 @@ function novaBlow(e){ const R=e.r;
   e.alive=false; e.dieT=.4; e.dieBy=null; e.nova=0; e.respawn=rand(2,4);
 }
 function startEvent(){
-  const r=WORLD.r, fx=Math.sin(player.a), fz=Math.cos(player.a), k=Math.random();
+  const r=WORLD.r, fx=Math.sin(player.a), fz=Math.cos(player.a), k=Math.random()*(NET.on ? .6 : 1); // süpernova ve solucan deliği çevrimiçinde yok
   if(k>=.6 && k<.82){ // süpernova: yakındaki bir gezegen
     let t=null, td=r*45+300; for(const e of ents){ if(!e.alive || e.isPlayer || e.rival || e.boss || e.nova>0 || e.r>r*3.3) continue; const d=dP(e); if(d<td){ td=d; t=e; } }
     if(t){ t.nova=9; toast(TX('nova',t.name), '#ff8a3a'); boom(.5); return; } }
@@ -868,11 +870,12 @@ function useAbility(){ const t=player.type, A=ABIL[t]; if(state!=='play' || paus
   abilCd=A.cd; abilT=A.d; abilK=t; misAdd('abil'); blip(300,.4,.09,2); buzz(25); shockwave(player.pos.x,player.pos.z,player.r*1.2); toast(A.n+'!', '#d9c2ff');
   const px=player.pos.x, pz=player.pos.z, pr=player.r;
   if(t===3) player.guard=Math.max(player.guard||0, A.d);
+  if(NET.on && (t===4 || t===6)) NET.guc(t, ents.filter(e=>e.alive && dP(e)<pr*(t===4?10:8)+e.r));
   if(t===4){ burst(px,0,pz, 140, pr*12+10, pr*.3+.3, .6,.9,1, 1.2);
     for(const e of ents){ if(e.isPlayer || !e.alive || e.boss) continue; if(dP(e)<pr*10+e.r){ e.slow=A.d; e.flash=.6; } } }
   if(t===6){ burst(px,0,pz, 220, pr*10+14, pr*.3+.4, 1,.7,.3, 1.3); boom(.8); shake=.8;
     for(const e of ents){ if(e.isPlayer || !e.alive || e.boss) continue; const d=dP(e); if(d>pr*8+e.r) continue;
-      const k=pr*3/(d+.01); e.pos.x+=(e.pos.x-px)*k; e.pos.z+=(e.pos.z-pz)*k; // herkes savrulur, senden büyük olmayanlar parça kaybeder
+      if(e.nid){ e.flash=.8; continue; } const k=pr*3/(d+.01); e.pos.x+=(e.pos.x-px)*k; e.pos.z+=(e.pos.z-pz)*k; // herkes savrulur, senden büyük olmayanlar parça kaybeder
       if(!eats(e,player)) hurt(e, .25, 4); } }
 }
 function stepAbility(dt){ if(abilCd>0) abilCd-=dt; if(player.guard>0) player.guard-=dt;
@@ -883,7 +886,7 @@ function stepAbility(dt){ if(abilCd>0) abilCd-=dt; if(player.guard>0) player.gua
   for(let i=trail.length-1;i>=0;i--){ const p=trail[i]; p.t-=dt; if(p.t<=0){ trail.splice(i,1); continue; }
     if(Math.random()<.25) burst(p.x,0,p.z, 1, p.r*.8, p.r*.9+.2, 1,.35,.05, .6, .8);
     for(const e of ents){ if(e.isPlayer || !e.alive || e.boss || e.hitCd>0 || e.r>player.r*1.6) continue;
-      const dx=e.pos.x-p.x, dz=e.pos.z-p.z, rr=e.r+p.r; if(dx*dx+dz*dz<rr*rr) hurt(e, .2, 3); } }
+      const dx=e.pos.x-p.x, dz=e.pos.z-p.z, rr=e.r+p.r; if(dx*dx+dz*dz<rr*rr){ if(e.nid) NET.guc(2,[e]); hurt(e, .2, 3); } } }
 }
 
 // yön oku ve nişan halkası
@@ -1020,7 +1023,7 @@ function menuInfo(){ $('modeBtn').textContent=TX('mode')+MODES[mode]; const r=mo
 for(const k of ['boost','dash','abil']) $(k).classList.toggle('long', $(k).textContent.length>5); // uzun çeviriler düğmeye sığsın
 $('langBtn').textContent=TX('lang')+LANG_NAMES[LANG]; $('langBtn').onclick=()=>{ store.set('kozmik_name', $('name').value.trim()); nextLang(); };
 $('modeBtn').onclick=()=>{ const k=Object.keys(MODES); mode=k[(k.indexOf(mode)+1)%k.length]; store.set('kozmik_mode',mode); menuInfo(); };
-$('toMenu').onclick=()=>{ state='menu'; $('dead').style.display='none'; $('menu').style.display='flex'; menuInfo(); };
+$('toMenu').onclick=()=>{ leaveNet(); state='menu'; $('dead').style.display='none'; $('menu').style.display='flex'; menuInfo(); };
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); // mağaza uygulaması mı
 function shareScore(){ const sc=Math.floor(score()), url=(NATIVE ? 'https://zobarkaan.github.io/planet/' : location.origin+location.pathname)+'?r='+encodeURIComponent(player.name)+'&s='+sc+'&m='+mode;
   const text=TX(mode==='hayatta'?'shareT':'share',MODES[mode],scoreText(sc));
@@ -1051,7 +1054,7 @@ addEventListener('keydown', e=>{ if(e.target.tagName==='INPUT') return;
   if(e.code==='KeyP'||e.code==='Escape'){ if($('win').style.display!=='flex') setPause(!paused); }
   if(e.code==='KeyM') setMute(!muted); });
 function menuFocus(){ const f=ents[N_RIV+1]; return (f&&f.alive) ? f : (ents.find(e=>!e.isPlayer&&e.alive)||f); }
-function startGame(){
+function startGame(online){ online = online===true;
   initAudio(); if(actx && actx.state==='suspended') actx.resume();
   player.name = $('name').value.trim() || TX('you'); store.set('kozmik_name', $('name').value.trim());
   paused=false; won=false; playTime=0; applyVolume();
@@ -1064,10 +1067,11 @@ function startGame(){
   for(const p of pickups){ p.alive=false; p.g.visible=false; p.wait=rand(4,12); } for(const e of ents) e.nova=0, e.slow=0;
   if(rivalShare) rivalShare.beaten=false; VIEW.on=true; VIEW.yaw=player.a;
   stats.games++; store.set('kozmik_stats', JSON.stringify(stats));
-  for(const b of ents) if(!b.isPlayer && !b.boss){ if(b.rival){ b.rival.mass=rand(10,30); b.rival.rate=rand(.008,.013); b.respawn=rand(2,6); } else if(b.titan){ b.alive=false; b.group.visible=false; b.respawn=20+15*titans.indexOf(b)+rand(0,6); } else respawnBot(b); }
+  if(online){ netRiv=true; for(const b of rivals) b.rival=null; for(const b of ents) if(!b.isPlayer) b.respawn=1; NET.on=true; NET.ox=NET.x0-player.pos.x; NET.oz=NET.z0-player.pos.z; slowP=0; }
+  else for(const b of ents) if(!b.isPlayer && !b.boss){ if(b.rival){ b.rival.mass=rand(10,30); b.rival.rate=rand(.008,.013); b.respawn=rand(2,6); } else if(b.titan){ b.alive=false; b.group.visible=false; b.respawn=20+15*titans.indexOf(b)+rand(0,6); } else respawnBot(b); }
   freeAst.length=0; for(const a of ast) respawnAst(a, true);
   for(let n=0;n<110;n++){ const a=ast[n], an=rand(0,6.283), d=rand(6,140); placeAst(a, player.pos.x+Math.cos(an)*d, player.pos.z+Math.sin(an)*d, Math.exp(Math.pow(Math.random(),2)*1.6)); }
-  toast(mode==='hayatta' ? TX('go_h') : mode==='zaman' ? TX('go_z') : TX('go_k'), '#9fe8ff');
+  toast(online ? TX('go_o') : mode==='hayatta' ? TX('go_h') : mode==='zaman' ? TX('go_z') : TX('go_k'), '#9fe8ff');
   showHint(isTouch
     ? TX('startTouch') : TX('startMouse'), 9000);
   camYaw = player.a; state='play';
@@ -1075,8 +1079,29 @@ function startGame(){
   $('topbtns').style.display='flex';
   if(isTouch){ boostBtn.style.display='block'; dashBtn.style.display='block'; abilBtn.style.display='block'; }
 }
-$('play').onclick = startGame; $('again').onclick = startGame;
-$('name').addEventListener('keydown', e=>{ if(e.key==='Enter') startGame(); });
+let joining=false;
+async function play(){
+  if(joining) return; leaveNet(); if(mode!=='online') return startGame();
+  joining=true; initAudio(); if(actx && actx.state==='suspended') actx.resume(); toast(TX('joining'), '#9fe8ff');
+  try{ const h=await NET.baglan($('name').value.trim()); startGame(true); if(h.ad && $('name').value.trim()) player.name=h.ad; }
+  catch(e){ toast(TX('noconn'), '#ff8a6a'); }
+  joining=false;
+}
+function leaveNet(){ NET.kapat(); for(const e of ents) if(e.nid){ e.nid=0; e.human=false; e.guard=0; e.slow=0; e.cek=false; } NET.yuva.clear(); if(netRiv){ netRiv=false; rivals.forEach((b,i)=>{ b.rival=rivSave[i]; }); } }
+let netRiv=false; const rivSave=rivals.map(b=>b.rival);
+$('play').onclick = play; $('again').onclick = play;
+$('name').addEventListener('keydown', e=>{ if(e.key==='Enter') play(); });
+NET = makeNet({ ents, titans, player, devAd:TL('titans'), cekim:()=>abilT>0 && abilK===7,
+  dogur(e,m,dev){ const r=radiusOf(m); e.mass=e.nm=m; e.alive=true; e.debris=0; e.leaving=e.away=false; e.crashWith=null; e.bump=e.hitCd=e.dashT=e.dashCd=e.dieT=e.hitI=e.nova=e.flash=0; e.warned=false; e.r=r*(dev ? .04 : .3); e.type=-1; applyType(e); e.flash=0; e.group.visible=true;
+    if(dev && e.type<6 && !e.ring.visible){ e.ring.visible=true; e.ringMat.uniforms.uRC1.value.setRGB(.62,.52,.36); e.ringMat.uniforms.uRC2.value.setRGB(.3,.26,.2); } },
+  yut:eatPlanet,
+  yutuldun(a,ad,dev){ if(state!=='play') return; if(paused){ paused=false; $('paused').style.display='none'; applyVolume(); }
+    if(a) eatPlanet(a,player); else { player.alive=false; player.group.visible=false; killer=ad; NET.kapat(); gameOver(TX(dev?'dead1':'dead2'), TX(dev?'by1':'by2',ad.replace(/[<>&]/g,''))); } },
+  tasi(dx,dz){ player.pos.x+=dx; player.pos.z+=dz; camera.position.x+=dx; camera.position.z+=dz; },
+  vuruldun(k,a){ if(player.shield>0 || player.guard>0 || state!=='play') return;
+    if(k===4){ slowP=3; player.flash=.7; toast(TX('frozen'), '#9fe8ff'); }
+    else { if(k===6 && a){ const d=dP(a), q=a.r*3/(d+.01); this.tasi((player.pos.x-a.pos.x)*q,(player.pos.z-a.pos.z)*q); } if(!(player.hitCd>0) && !(a && eats(player,a))) hurt(player, k===6?.25:.2, 4); shake=.8; buzz(80); } },
+  koptu(){ if(paused){ paused=false; $('paused').style.display='none'; applyVolume(); } NET.on=false; if(state==='play'){ player.alive=false; player.group.visible=false; killer=''; gameOver(TX('dead4'), TX('by4')); } } });
 
 // ---------- oyun mantığı ----------
 let shake=0;
@@ -1096,12 +1121,12 @@ function eatPlanet(a,b){
   fxOn(a, ux/ul, uz/ul, Math.max(b.r*.9, a.r*.4));
   a.hitI=1; a.mat.uniforms.uHitDir.value.set(ux/ul,0,uz/ul);
   a.flash=Math.max(a.flash,.45);
-  if(b.isPlayer){ killer=a.name; gameOver(TX(a.titan?'dead1':'dead2'), TX(a.titan?'by1':'by2',a.name)); blip(120,.5,.08); shake=1; buzz(250); }
+  if(b.isPlayer){ killer=a.name; NET.kapat && NET.kapat(); gameOver(TX(a.titan?'dead1':'dead2'), TX(a.titan?'by1':'by2',a.name)); blip(120,.5,.08); shake=1; buzz(250); }
   else { b.respawn = rand(1.5,4);
-    if(b.rival){ b.rival.mass=Math.max(rand(12,30), b.mass*.08); b.respawn=8; } // elenen rakip çok geriye düşer
-    if(a.isPlayer){ eaten++; shake=.6; buzz(35); blip(420,.35,.1,.35); slowT=.16; comboHit(a,b); misAdd('eat'); if(b.rival) misAdd('rival');
+    if(b.rival && !NET.on){ b.rival.mass=Math.max(rand(12,30), b.mass*.08); b.respawn=8; } // elenen rakip çok geriye düşer
+    if(a.isPlayer){ eaten++; shake=.6; buzz(35); blip(420,.35,.1,.35); slowT=.16; comboHit(a,b); misAdd('eat'); if(b.rival||b.human) misAdd('rival');
       if(b.boss) finalWin();
-      else if(b.rival){ rivalKills++; toast(TX('rivOut',b.name), '#ffb37a'); }
+      else if(b.rival||b.human){ rivalKills++; toast(TX('rivOut',b.name), '#ffb37a'); }
       else toast(TX('broke',b.name), '#ffd76a'); } }
 }
 const o_r = o => o.r*.8;
@@ -1139,8 +1164,13 @@ function botThink(b){
     if(t) b.targetA=Math.atan2(t.x-b.pos.x,t.z-b.pos.z); }
 }
 // botların hızı oyuncunun hızına göre: senden küçük olan biraz yavaş (yakalanabilir), senden büyük olan daha da yavaş, devler çok ağır
+const isHum = e => e.isPlayer || e.human, toz = (a,b) => isHum(a) && isHum(b) && (a.r>b.r*6 || b.r>a.r*6); // çevrimiçinde çok küçük oyuncu toz gibidir: ne yenir ne çarpar
+let slowP=0;
 function baseSpeed(e){
-  if(e.isPlayer) return speedOf(e.r);
+  if(e.isPlayer){ let v=speedOf(e.r); if(slowP>0) v*=.45;
+    if(NET.on) for(const o of NET.yuva.values()){ if(!o.human || o.r*1.12>=e.r || o.r*6<e.r) continue; // çevrimiçinde küçük oyuncuyu kovalarken ağırlaşırsın: kaçma şansı olur
+      const q=1-Math.max(0,Math.min(1,(dP(o)-e.r-o.r)/(o.r*8+e.r))), lim=speedOf(o.r)*1.12; if(v>lim) v-=(v-lim)*Math.min(1,q*1.6); }
+    return v; }
   if(e.boss) return speedOf(WORLD.r)*.7;
   const sl = e.slow>0 ? .35 : 1;
   if(e.titan){ const k=Math.max(0,Math.min(1,((dP(e)-e.r)/WORLD.r-40)/120)); return speedOf(WORLD.r)*(.45+1.45*k)*sl; } // uzaktayken hızla yaklaşır, yanındayken ağırdır: kaçılabilir
@@ -1161,6 +1191,7 @@ function peerCrash(a,b,d){
 }
 // Kim kimi yer: çapı %12 büyük olan yer. Yıldız ve kara delikte çap az büyüdüğü için kütle de sayılır; kara delik, kara delik olmayan her şeyi yutar
 function eats(a,b){
+  if(NET.on && toz(a,b)) return false;
   if(b.guard>0) return false; // kalkan açıkken yenmezsin
   if(b.titan) return false; if(a.titan) return true; // devler yenmez, her şeyi yutar
   if(b.type===7 && a.type<7) return false;
@@ -1203,7 +1234,7 @@ function step(dt){
     for(const e of ents){ e.pos.x-=ox; e.pos.z-=oz; }
     for(let i=0;i<N_AST;i++){ ast[i].x-=ox; ast[i].z-=oz; }
     for(const h of hazards){ h.x-=ox; h.z-=oz; }
-    camera.position.x-=ox; camera.position.z-=oz; aim.x-=ox; aim.z-=oz; WORLD.c.x=0; WORLD.c.z=0; }
+    camera.position.x-=ox; camera.position.z-=oz; aim.x-=ox; aim.z-=oz; WORLD.c.x=0; WORLD.c.z=0; if(NET.on) NET.kaydir(ox,oz); }
   const botCap = Math.max(STAGES[Math.min(stageOf(WORLD.mass)+3, STAGES.length-1)].min*.9, WORLD.mass*4);
   // oyuncu
   if(player.alive){
@@ -1215,8 +1246,10 @@ function step(dt){
     player.boosting = mouseBoost||keyBoost||btnBoost;
     moveEntity(player, dt);
   }
+  if(slowP>0) slowP-=dt;
+  if(NET.on) NET.adim(dt);
   // botlar
-  for(const b of ents){ if(b.isPlayer) continue;
+  else for(const b of ents){ if(b.isPlayer) continue;
     if(b.slow>0) b.slow-=dt;
     if(b.alive && b.nova>0){ b.nova-=dt; b.flash=Math.max(b.flash, .35+.35*Math.sin(T*14)); if(b.nova<=0) novaBlow(b); }
     if(!b.alive){ if(b.boss) continue; b.respawn-=dt;
@@ -1294,15 +1327,16 @@ function step(dt){
   for(let i=0;i<ents.length;i++){ const a=ents[i]; if(!a.alive) continue;
     for(let j=i+1;j<ents.length;j++){ const b=ents[j]; if(!b.alive||!a.alive) continue;
       if((a.titan||a.boss) && (b.titan||b.boss)) continue; // devler birbirinin içinden geçer
+      if(NET.on && ((a.nid && b.nid) || toz(a,b))) continue; // ağdakilerin kendi arası sunucunun işi
       const rr=a.r+b.r, dx0=a.pos.x-b.pos.x;
       const hi=a.r>=b.r?a:b, lo=hi===a?b:a;
       // çekim alanı: büyük gezegen yakınındaki küçüğü kendine sürükler; yıldızda geniş, kara delikte çok geniş
-      const bp = hi.isPlayer && abilT>0 && abilK===7; // büyük çekim gücü
+      const bp = hi.isPlayer ? abilT>0 && abilK===7 : hi.nid && hi.cek; // büyük çekim gücü
       const gr=hi.r*(hi.titan?2:bp?12:hi.type===7?4.5:hi.type===6?3:2.2)+lo.r;
       if(dx0>gr||dx0<-gr) continue;
       const d=Math.hypot(dx0,a.pos.z-b.pos.z);
       if(d>gr) continue;
-      if(d>rr && eats(hi,lo) && !(lo.shield>0) && !(hi.shield>0)){
+      if(d>rr && !lo.nid && eats(hi,lo) && !(lo.shield>0) && !(hi.shield>0)){
         const fall=1-(d-hi.r)/(gr-hi.r), k = hi.titan ? .75*fall*baseSpeed(lo)*dt/d : (hi.isPlayer?(hi.type===7?.42:.6):.4)*(hi.type===7?1:hi.type===6?.8:.6)*(bp?6:1)*fall*baseSpeed(lo)*dt/d; // oyuncuya karşı zayıf: kaçılabilir
         lo.pos.x+=(hi.pos.x-lo.pos.x)*k; lo.pos.z+=(hi.pos.z-lo.pos.z)*k; }
       if(d>rr) continue;
@@ -1311,8 +1345,8 @@ function step(dt){
       const big=a.r>=b.r?a:b, small=big===a?b:a;
       // az önce çarpışmış iki gezegen, darbenin etkisi geçene kadar birbirini yiyemez
       const lock=(a.hitCd>0 && a.crashWith===b) || (b.hitCd>0 && b.crashWith===a);
-      if(!lock && eats(big,small)){ if(d<big.r+small.r*.4) eatPlanet(big,small); }
-      else if(!lock && eats(small,big)){ if(d<big.r+small.r*.4) eatPlanet(small,big); }
+      if(!lock && eats(big,small)){ if(!NET.on && d<big.r+small.r*.4) eatPlanet(big,small); } // çevrimiçinde kararı sunucu verir
+      else if(!lock && eats(small,big)){ if(!NET.on && d<big.r+small.r*.4) eatPlanet(small,big); }
       else { const push=(rr-d)/2/(d+.001); const dx=dx0*push, dz=(a.pos.z-b.pos.z)*push;
         a.pos.x+=dx; a.pos.z+=dz; b.pos.x-=dx; b.pos.z-=dz; a.bump=.6; b.bump=.6;
         if(!(a.hitCd>0) && !(b.hitCd>0)) peerCrash(a,b,d); }
@@ -1320,13 +1354,14 @@ function step(dt){
   }
   // boyut / evrim
   for(const e of ents){ if(!e.alive) continue;
-    if(e.rival){ e.mass*=Math.exp(e.rival.rate*.5*dt); e.rival.mass=e.mass; // rakip yanındayken de büyümeye devam eder
+    if(e.nid) e.mass=e.nm; // kütleyi sunucu bildirir
+    else if(e.rival){ e.mass*=Math.exp(e.rival.rate*.5*dt); e.rival.mass=e.mass; // rakip yanındayken de büyümeye devam eder
       if(e.mass>botCap*1.3 && !e.leaving){ e.leaving=true; e.away=true; } } // seni fazla geçti: uzaklaşır
     else if(e.titan){ if(radiusOf(e.mass)<WORLD.r*10 && !e.leaving) e.away=true; } // sen büyüdün, artık dev sayılmaz: yerine yenisi gelir
     else if(!e.isPlayer && !e.boss && e.mass>botCap) e.mass=botCap; // sıradan botlar oyuncunun birkaç aşama üstünü geçemez
     // kütle erimesi: büyüdükçe hızlanır; bulunduğun aşamanın altına düşürmez, ilk iki aşamada yoktur
-    if(e.type>=2 && !e.boss && !e.titan){ const fl=STAGES[e.type].min; if(e.mass>fl) e.mass=Math.max(fl, e.mass-e.mass*decayRate(e.type)*(rule('decay') ? 2 : 1)*dt); }
-    if(!e.titan && !e.boss){ if(e.mass>GOAL*3 && e.mass>e.pm && e.mass<e.pm*1.6) e.mass=e.pm+(e.mass-e.pm)*Math.pow(GOAL*3/e.mass,1.5); e.pm=e.mass; }
+    if(e.type>=2 && !e.boss && !e.titan && !e.nid){ const fl=STAGES[e.type].min; if(e.mass>fl) e.mass=Math.max(fl, e.mass-e.mass*decayRate(e.type)*(rule('decay') ? 2 : 1)*dt); }
+    if(!e.titan && !e.boss && !e.nid){ if(e.mass>GOAL*3 && e.mass>e.pm && e.mass<e.pm*1.6) e.mass=e.pm+(e.mass-e.pm)*Math.pow(GOAL*3/e.mass,1.5); e.pm=e.mass; }
     const full=radiusOf(e.mass);
     if(e.leaving || e.away){ e.r-=e.r*Math.min(1,dt*3); if(e.r<full*.06){ e.away=false; if(e.rival){ e.alive=false; e.group.visible=false; e.respawn=3; } else respawnBot(e); continue; } }
     else e.r+=(full-e.r)*Math.min(1,dt*5);
@@ -1479,10 +1514,11 @@ function updateHud(dt){
   for(const e of ents){ if(e.isPlayer){ if(e.alive && live) race.push({ n:e.name, m:e.mass, me:true }); }
     else if(e.rival) race.push({ n:e.name, m:rivalMass(e), near:e.alive });
     else if(e.alive && !e.titan) race.push({ n:e.name, m:e.mass, near:true }); }
-  race.sort((a,b)=>b.m-a.m);
-  const row=(e,i)=>`<div class="${e.me?'me':''}"><span>${i+1}. ${e.n.replace(/[<>&]/g,'')}${e.near?' •':''}</span><span>${fmtM(e.m)}</span></div>`;
-  let html='<b>'+TX('board')+'</b>'; race.slice(0,8).forEach((e,i)=>html+=row(e,i));
-  const mi=race.findIndex(e=>e.me); if(mi>=8) html+=row(race[mi],mi);
+  const nt = NET.on && NET.sira; if(nt){ race.length=0; for(const [id,n,m,h] of nt) race.push({ n:id===NET.id ? player.name : n||'???', m:id===NET.id ? player.mass : m, me:id===NET.id, hum:h }); }
+  else race.sort((a,b)=>b.m-a.m);
+  const row=(e,i)=>`<div class="${e.me?'me':e.hum?'hum':''}"><span>${i+1}. ${e.n.replace(/[<>&]/g,'')}${e.near?' •':''}</span><span>${fmtM(e.m)}</span></div>`;
+  let html='<b>'+(nt ? TX('onl',NET.n) : TX('board'))+'</b>'; race.slice(0,8).forEach((e,i)=>html+=row(e,i));
+  const mi=race.findIndex(e=>e.me); if(mi>=8) html+=row(race[mi],mi); else if(nt && mi<0 && NET.ben) html+=row({ n:player.name, m:player.mass, me:true },NET.ben-1);
   $('board').innerHTML=html;
   // mini harita
   const W=280, R=W/2-6; mctx.clearRect(0,0,W,W);
@@ -1491,6 +1527,9 @@ function updateHud(dt){
   if(evMark){ const x=W/2-(evMark.x-WORLD.c.x)/WORLD.AR*R, y=W/2-(evMark.z-WORLD.c.z)/WORLD.AR*R; if(Math.hypot(x-W/2,y-W/2)<R){ mctx.strokeStyle='#ffd76a'; mctx.lineWidth=3; mctx.beginPath(); mctx.arc(x,y,9,0,6.283); mctx.stroke(); } }
   for(const p of pickups){ if(!p.alive) continue; const x=W/2-(p.x-WORLD.c.x)/WORLD.AR*R, y=W/2-(p.z-WORLD.c.z)/WORLD.AR*R;
     if(Math.hypot(x-W/2,y-W/2)>R) continue; mctx.fillStyle='#'+PU[p.kind][1].toString(16).padStart(6,'0'); mctx.fillRect(x-3.5,y-3.5,7,7); }
+  if(NET.on) for(const [id,wx,wz] of NET.insan){ if(id===NET.id) continue; // diğer oyuncular: uzaktakiler kenarda ok gibi durur
+    let dx=-(wx-NET.ox-WORLD.c.x)/WORLD.AR*R, dy=-(wz-NET.oz-WORLD.c.z)/WORLD.AR*R; const l=Math.hypot(dx,dy); if(l>R){ dx*=R/l; dy*=R/l; }
+    mctx.strokeStyle='#6fe3ff'; mctx.lineWidth=3; mctx.beginPath(); mctx.arc(W/2+dx,W/2+dy,l>R?5:9,0,6.283); mctx.stroke(); }
   mctx.fillStyle='#ff5af0';
   for(const h of hazards){ if(!h.alive) continue; const x=W/2-(h.x-WORLD.c.x)/WORLD.AR*R, y=W/2-(h.z-WORLD.c.z)/WORLD.AR*R;
     if(Math.hypot(x-W/2,y-W/2)>R) continue; mctx.beginPath(); mctx.moveTo(x,y-5); mctx.lineTo(x+5,y); mctx.lineTo(x,y+5); mctx.lineTo(x-5,y); mctx.fill(); }
@@ -1519,7 +1558,7 @@ try { if(!NATIVE && 'serviceWorker' in navigator && window.top===window && locat
 window.__back=()=>{ if($('win').style.display==='flex'){ $('cont').click(); return ''; }
   if(state==='play'){ setPause(!paused); return ''; } if(state==='dead'){ $('toMenu').click(); return ''; }
   if($('how').style.display==='block'){ $('how').style.display='none'; return ''; } return 'exit'; };
-window.__game={scene,titans,PROF,pickups,useAbility,startEvent,get mode(){return mode;},set mode(v){mode=v;},get mis(){return mis;},get combo(){return comboN;},get abil(){return {abilCd,abilT};},puT,hazards,ents,player,ast,startGame,renderer,rivals,boss,setLook,get bossOn(){return bossOn;},get won(){return won;},get state(){return state;},get quality(){return {prScale,frameEma,tuneOff};}};
+window.__game={scene,titans,PROF,pickups,useAbility,startEvent,get net(){return NET;},get mode(){return mode;},set mode(v){mode=v;},get mis(){return mis;},get combo(){return comboN;},get abil(){return {abilCd,abilT};},puT,hazards,ents,player,ast,startGame,renderer,rivals,boss,setLook,get bossOn(){return bossOn;},get won(){return won;},get state(){return state;},get quality(){return {prScale,frameEma,tuneOff};}};
 </script>
 </body>
 </html>

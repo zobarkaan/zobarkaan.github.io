@@ -140,7 +140,8 @@ planet,space,blackhole,grow,eating,galaxy,star,asteroid,meteor,offline,action,su
 
 - Gizlilik politikası: https://dekazogames.com/cosmivore/privacy
 - Web sitesi: https://dekazogames.com/
-- Veri güvenliği / uygulama gizliliği: veri toplanmıyor, veri paylaşılmıyor
+- Veri güvenliği / uygulama gizliliği: **çevrimiçi mod geldi, eski "veri toplanmıyor" cevabını olduğu gibi kullanma.** Çevrimiçi modda gezegen adı, konum ve kütle oyun sürerken sunucuya gider, diğer oyunculara görünür, kaydedilmez; IP adresini Cloudflare işler. Formları doldururken "geçici işleme" tanımına göre cevapla.
+- Yaş derecelendirmesi: çevrimiçi oyuncu etkileşimi var (oyuncular birbirinin yazdığı adı görür), sohbet yok
 - Reklam: yok · Uygulama içi satın alma: yok
 - Yaş anketi: hafif, gerçekçi olmayan şiddet (gezegenler çarpışıp parçalanır); kan, kumar, sohbet yok
 
