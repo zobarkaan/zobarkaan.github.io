@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Cosmivore</string>
+    <string name="title_activity_main">Cosmivore</string>
+    <string name="package_name">com.dekazogames.cosmivore</string>
+    <string name="custom_url_scheme">com.dekazogames.cosmivore</string>
+</resources>

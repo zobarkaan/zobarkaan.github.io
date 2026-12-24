@@ -2,58 +2,59 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Kozmik Obur</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Cosmivore</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#02030a">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="claude:search" content="Kozmik Obur, tarayıcıda oynanan 3D bir uzay oyunu. Oyuncu küçük bir göktaşı olarak başlar, asteroitleri yiyerek büyür, sekiz aşamada gezegen, yıldız ve kara deliğe evrimleşir ve kendinden küçük bot gezegenleri yutar. Gezegeni arkadan izleyen kamera, nebula arka planı ve kodla üretilmiş gezegen dokuları vardır. Agar ve slither tarzı bir büyüme oyunu.">
+<meta name="claude:search" content="Cosmivore, tarayıcıda oynanan 3D bir uzay oyunu. Oyuncu küçük bir göktaşı olarak başlar, asteroitleri yiyerek büyür, sekiz aşamada gezegen, yıldız ve kara deliğe evrimleşir ve kendinden küçük bot gezegenleri yutar. Gezegeni arkadan izleyen kamera, nebula arka planı ve kodla üretilmiş gezegen dokuları vardır. Agar ve slither tarzı bir büyüme oyunu.">
 <style>
   @font-face{font-family:Oxanium;font-weight:400 800;font-display:swap;src:url(oxanium-latin-ext.woff2) format('woff2');
     unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20C4}
   @font-face{font-family:Oxanium;font-weight:400 800;font-display:swap;src:url(oxanium-latin.woff2) format('woff2');
     unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212}
-  :root{--c:#6fe3ff;--c2:#b98cff;--pan:linear-gradient(160deg,#0a1830d9,#06101fd9)}
+  :root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--c:#6fe3ff;--c2:#b98cff;--pan:linear-gradient(160deg,#0a1830d9,#06101fd9)}
   html,body{margin:0;height:100%;overflow:hidden;background:#02030a;color:#e8f0ff;
     font-family:Oxanium,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;touch-action:none;user-select:none;-webkit-user-select:none}
   canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   .hud{position:fixed;pointer-events:none;text-shadow:0 1px 4px #000}
   .pan{background:var(--pan);border:1px solid #6fe3ff55;box-shadow:0 0 18px #2aa8ff22, inset 0 0 22px #2aa8ff10;
     clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
-  #stats{left:14px;top:12px;padding:10px 16px 11px 14px;min-width:200px}
+  #stats{left:calc(14px + var(--sl));top:calc(12px + var(--st));padding:10px 16px 11px 14px;min-width:200px}
   #stage{font-size:17px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--c);text-shadow:0 0 12px #2aa8ffaa}
   #mass{font-size:14px;opacity:.9;margin-top:3px;letter-spacing:.5px}
   #bar{width:200px;height:6px;background:#6fe3ff1f;margin-top:8px;overflow:hidden;transform:skewX(-24deg)}
   #barfill{height:100%;width:0;background:linear-gradient(90deg,var(--c),var(--c2));box-shadow:0 0 10px var(--c)}
   #next{font-size:11px;opacity:.7;margin-top:6px;letter-spacing:.6px;text-transform:uppercase}
-  #board{right:14px;top:12px;font-size:13px;min-width:180px;padding:10px 14px 11px}
+  #board{right:calc(14px + var(--sr));top:calc(12px + var(--st));font-size:13px;min-width:180px;padding:10px 14px 11px}
   #board b{display:block;font-size:11px;color:var(--c);margin-bottom:5px;letter-spacing:2.5px;border-bottom:1px solid #6fe3ff33;padding-bottom:4px}
   #board div{display:flex;justify-content:space-between;gap:14px;line-height:1.55}
   #board .me{color:#ffd76a;font-weight:700;text-shadow:0 0 8px #ffd76a88}
-  #map{left:16px;bottom:16px;width:140px;height:140px;border-radius:50%;background:radial-gradient(#0a183099,#06101fd9);box-shadow:0 0 18px #2aa8ff33}
+  #map{left:calc(16px + var(--sl));bottom:calc(16px + var(--sb));width:140px;height:140px;border-radius:50%;background:radial-gradient(#0a183099,#06101fd9);box-shadow:0 0 18px #2aa8ff33}
   #toast{left:50%;top:18%;transform:translateX(-50%);font-size:23px;font-weight:800;letter-spacing:2px;text-transform:uppercase;opacity:0;transition:opacity .4s;white-space:nowrap}
-  #boost{position:fixed;right:22px;bottom:26px;width:84px;height:84px;border-radius:50%;border:2px solid #ffffff66;
+  #boost{position:fixed;right:calc(22px + var(--sr));bottom:calc(26px + var(--sb));width:84px;height:84px;border-radius:50%;border:2px solid #ffffff66;
     background:#0a183099;color:var(--c);font-family:inherit;letter-spacing:2px;box-shadow:0 0 16px #2aa8ff44;font-weight:700;font-size:14px;display:none;touch-action:none}
   #boost.on{background:#4cc9ff66}
-  #dash{position:fixed;right:32px;bottom:124px;width:64px;height:64px;border-radius:50%;border:2px solid #ffb37a99;
+  #dash{position:fixed;right:calc(32px + var(--sr));bottom:calc(124px + var(--sb));width:64px;height:64px;border-radius:50%;border:2px solid #ffb37a99;
     background:#30180a99;color:#ffc79a;font-family:inherit;letter-spacing:1.5px;box-shadow:0 0 14px #ff8a3a44;font-weight:700;font-size:12px;display:none;touch-action:none}
   #dash.cd,#abil.cd{opacity:.35}
-  #abil{position:fixed;right:32px;bottom:200px;width:64px;height:64px;border-radius:50%;border:2px solid #b98cff99;
+  #abil{position:fixed;right:calc(32px + var(--sr));bottom:calc(200px + var(--sb));width:64px;height:64px;border-radius:50%;border:2px solid #b98cff99;
     background:#1a0a3099;color:#d9c2ff;font-family:inherit;letter-spacing:1.5px;box-shadow:0 0 14px #8a4aff55;font-weight:700;font-size:12px;display:none;touch-action:none}
   #abilInfo,#puInfo,#mission{font-size:11px;margin-top:3px;letter-spacing:.6px;text-transform:uppercase}
   #abilInfo{color:#d9c2ff} #puInfo{color:#9fffc0;min-height:0} #mission{color:#ffe9a8;margin-top:6px;max-width:230px;line-height:1.35}
   #combo{left:50%;top:27%;transform:translateX(-50%);font-size:34px;font-weight:800;letter-spacing:4px;color:#ffd76a;text-shadow:0 0 18px #ff9a2a}
-  #timer{left:50%;top:56px;transform:translateX(-50%);font-size:20px;font-weight:700;letter-spacing:3px;color:var(--c)}
+  #timer{left:50%;top:calc(56px + var(--st));transform:translateX(-50%);font-size:20px;font-weight:700;letter-spacing:3px;color:var(--c)}
   #modeInfo,#challenge{font-size:12.5px;margin:6px 0 0} #challenge{color:#ffd76a;font-weight:700}
   #dashInfo{font-size:11px;opacity:.8;margin-top:3px;letter-spacing:.6px;text-transform:uppercase;color:#ffc79a}
   #hint{left:50%;bottom:9%;transform:translateX(-50%);font-size:15px;background:var(--pan);border:1px solid #6fe3ff44;padding:10px 18px;border-radius:4px;
     text-align:center;line-height:1.5;opacity:0;transition:opacity .5s;max-width:86vw}
   #joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid #ffffff55;background:#ffffff10;display:none;pointer-events:none}
   #knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#7fd8ffaa}
-  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(#0006,#000c)}
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(#0006,#000c);overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+  .overlay .card{margin:auto}
   .card{text-align:center;padding:26px 30px;max-width:420px}
   .card h1{margin:0 0 6px;font-size:46px;letter-spacing:5px;font-weight:800;filter:drop-shadow(0 0 18px #6fb8ff66);
     background:linear-gradient(90deg,#7fd8ff,#c59bff,#ffb37a);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -67,16 +68,26 @@
   .card button.sm{font-size:12px;letter-spacing:1.5px;font-weight:600;padding:8px 18px;background:#ffffff22;color:#fff;margin-top:8px}
   #how{display:none;text-align:left;font-size:12.5px;line-height:1.6;opacity:.9;background:#0008;border-radius:10px;padding:10px 14px;margin-top:10px}
   #how i{font-style:normal;font-weight:700}
-  #topbtns{position:fixed;left:50%;top:10px;transform:translateX(-50%);display:none;gap:8px}
+  #topbtns{position:fixed;left:50%;top:calc(10px + var(--st));transform:translateX(-50%);display:none;gap:8px}
   #topbtns button{width:38px;height:38px;border-radius:50%;border:1px solid #6fe3ff66;background:#0a1830cc;color:var(--c);box-shadow:0 0 12px #2aa8ff33;font-size:15px;cursor:pointer;padding:0}
   #vig{inset:0;background:radial-gradient(ellipse at center,#0000 40%,#b0000a99 100%);opacity:0}
   #warn{left:0;top:0;width:30px;height:36px;line-height:36px;text-align:center;color:#ff5a5a;font-size:30px;display:none;will-change:transform}
   #rec{font-size:13px;opacity:.75}
   @media (max-height:520px),(max-width:620px){
-    #board{font-size:10px;min-width:124px;padding:6px 9px;right:8px;top:8px} #board b{font-size:9px;letter-spacing:1.5px} #board div{line-height:1.4}
-    #map{width:92px;height:92px;left:8px;bottom:8px} #stats{left:10px;top:8px} #stage{font-size:15px} #mass{font-size:12px} #bar{width:130px} #stats{min-width:0;padding:7px 12px 8px 10px}
-    #toast{font-size:17px} #hint{font-size:12px;padding:7px 10px} #boost{width:72px;height:72px;right:14px;bottom:16px} #dash{width:56px;height:56px;right:22px;bottom:100px} #abil{width:56px;height:56px;right:22px;bottom:166px} #combo{font-size:24px} #mission{max-width:150px}
+    #board{font-size:10px;min-width:124px;padding:6px 9px;right:calc(8px + var(--sr));top:calc(8px + var(--st))} #board b{font-size:9px;letter-spacing:1.5px} #board div{line-height:1.4}
+    #map{width:92px;height:92px;left:calc(8px + var(--sl));bottom:calc(8px + var(--sb))} #stats{left:calc(10px + var(--sl));top:calc(8px + var(--st))} #stage{font-size:15px} #mass{font-size:12px} #bar{width:130px} #stats{min-width:0;padding:7px 12px 8px 10px}
+    #toast{font-size:17px} #hint{font-size:12px;padding:7px 10px} #boost{width:72px;height:72px;right:calc(14px + var(--sr));bottom:calc(16px + var(--sb))} #dash{width:56px;height:56px;right:calc(22px + var(--sr));bottom:calc(100px + var(--sb))} #abil{width:56px;height:56px;right:calc(22px + var(--sr));bottom:calc(166px + var(--sb))} #combo{font-size:24px} #mission{max-width:150px}
     .card h1{font-size:32px} .card{padding:14px 18px}
+  }
+  @media (max-width:620px){ /* dikey telefon: sol panel, sıralama ve düğmeler birbirine binmesin */
+    #stats{max-width:calc(100vw - 196px - var(--sl) - var(--sr))} #stage{font-size:13px;letter-spacing:1px;line-height:1.25}
+    #board div:nth-of-type(n+6):not(.me){display:none}
+    #topbtns{left:auto;right:calc(10px + var(--sr));top:calc(124px + var(--st));transform:none}
+    #toast{white-space:normal;width:88vw;text-align:center;top:24%} #hint{left:calc(50% - 44px);bottom:calc(112px + var(--sb));width:calc(100vw - 112px);box-sizing:border-box}
+  }
+  @media (max-height:520px){ /* yatay telefon: menü sığsın */
+    .card h1{font-size:28px;margin:0} .card p{margin:4px 0;font-size:12.5px} .card button{margin-top:8px;padding:9px 40px} .card button.sm{margin-top:6px}
+    .card{padding:8px 18px;max-width:560px} #intro{display:none} .card input{padding:8px 12px}
   }
   #err{display:none;position:fixed;inset:0;padding:40px;background:#000;color:#f88}
 </style>
@@ -110,8 +121,8 @@
 
 <div id="menu" class="overlay">
   <div class="card">
-    <h1>KOZMİK OBUR</h1>
-    <p>Küçük bir göktaşı olarak başla. Asteroitleri topla, büyü, evrimleş.<br>Senden küçük gezegenlere çarpıp parçala, parçalarını topla.<br>Senden büyük gezegen ve kayalara çarpma: parçalanırsın.</p>
+    <h1>COSMIVORE</h1>
+    <p id="intro">Küçük bir göktaşı olarak başla. Asteroitleri topla, büyü, evrimleş.<br>Senden küçük gezegenlere çarpıp parçala, parçalarını topla.<br>Senden büyük gezegen ve kayalara çarpma: parçalanırsın.</p>
     <input id="name" maxlength="14" placeholder="Gezegen adın">
     <button id="play">OYNA</button>
     <p id="gpuWarn" style="display:none;color:#ffb35a;font-size:13px"></p>
@@ -1023,9 +1034,11 @@ function menuInfo(){ $('modeBtn').textContent='Mod: '+MODES[mode]; const r=modeR
   $('challenge').textContent = rivalShare ? rivalShare.n+' seni bekliyor: '+MODES[rivalShare.m]+' modunda '+(rivalShare.m==='hayatta' ? rivalShare.s+' sn' : rivalShare.s.toLocaleString('tr')+' kütle')+'. Geç onu!' : ''; }
 $('modeBtn').onclick=()=>{ const k=Object.keys(MODES); mode=k[(k.indexOf(mode)+1)%k.length]; store.set('kozmik_mode',mode); menuInfo(); };
 $('toMenu').onclick=()=>{ state='menu'; $('dead').style.display='none'; $('menu').style.display='flex'; menuInfo(); };
-function shareScore(){ const sc=Math.floor(score()), url=location.origin+location.pathname+'?r='+encodeURIComponent(player.name)+'&s='+sc+'&m='+mode;
-  const text='Kozmik Obur\'da '+MODES[mode]+' modunda '+scoreText(sc)+(mode==='hayatta'?' dayandım':' kütleye ulaştım')+'. Geçebilir misin?';
-  if(navigator.share) navigator.share({ title:'Kozmik Obur', text, url }).catch(()=>{});
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); // mağaza uygulaması mı
+function shareScore(){ const sc=Math.floor(score()), url=(NATIVE ? 'https://zobarkaan.github.io/planet/' : location.origin+location.pathname)+'?r='+encodeURIComponent(player.name)+'&s='+sc+'&m='+mode;
+  const text='Cosmivore\'da '+MODES[mode]+' modunda '+scoreText(sc)+(mode==='hayatta'?' dayandım':' kütleye ulaştım')+'. Geçebilir misin?';
+  if(NATIVE && window.Capacitor.nativePromise) window.Capacitor.nativePromise('Share','share',{ title:'Cosmivore', text, url }).catch(()=>{});
+  else if(navigator.share) navigator.share({ title:'Cosmivore', text, url }).catch(()=>{});
   else if(navigator.clipboard) navigator.clipboard.writeText(text+' '+url).then(()=>toast('Bağlantı kopyalandı', '#7dff9a'), ()=>toast('Kopyalanamadı', '#ff8a6a')); }
 for(const b of document.querySelectorAll('.share')) b.onclick=shareScore;
 function gameOver(title, lead){ state='dead'; const sc=score(), old=modeRec();
@@ -1515,7 +1528,11 @@ function frame(){
 }
 frame();
 // ana ekrana eklenince çevrimdışı da çalışsın (gömülü çerçevede ve yerel dosyada atlanır)
-try { if('serviceWorker' in navigator && window.top===window && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{}); } catch(e){}
+try { if(!NATIVE && 'serviceWorker' in navigator && window.top===window && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{}); } catch(e){}
+// Android geri tuşu: oyundayken duraklat, duraklatılmışken devam et, oyun sonunda menüye dön. Menüdeyken 'exit' döner, uygulama kapanır.
+window.__back=()=>{ if($('win').style.display==='flex'){ $('cont').click(); return ''; }
+  if(state==='play'){ setPause(!paused); return ''; } if(state==='dead'){ $('toMenu').click(); return ''; }
+  if($('how').style.display==='block'){ $('how').style.display='none'; return ''; } return 'exit'; };
 window.__game={scene,titans,PROF,pickups,useAbility,startEvent,get mode(){return mode;},set mode(v){mode=v;},get mis(){return mis;},get combo(){return comboN;},get abil(){return {abilCd,abilT};},puT,hazards,ents,player,ast,startGame,renderer,rivals,boss,setLook,get bossOn(){return bossOn;},get won(){return won;},get state(){return state;},get quality(){return {prScale,frameEma,tuneOff};}};
 </script>
 </body>
