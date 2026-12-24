@@ -40,7 +40,7 @@
   #boost.on{background:#4cc9ff66}
   #dash{position:fixed;right:calc(32px + var(--sr));bottom:calc(124px + var(--sb));width:64px;height:64px;border-radius:50%;border:2px solid #ffb37a99;
     background:#30180a99;color:#ffc79a;font-family:inherit;letter-spacing:1.5px;box-shadow:0 0 14px #ff8a3a44;font-weight:700;font-size:12px;display:none;touch-action:none}
-  #dash.cd,#abil.cd{opacity:.35}
+  #dash.cd,#abil.cd{opacity:.35} #boost,#dash,#abil{padding:0} button.long{font-size:10.5px!important;letter-spacing:0!important}
   #abil{position:fixed;right:calc(32px + var(--sr));bottom:calc(200px + var(--sb));width:64px;height:64px;border-radius:50%;border:2px solid #b98cff99;
     background:#1a0a3099;color:#d9c2ff;font-family:inherit;letter-spacing:1.5px;box-shadow:0 0 14px #8a4aff55;font-weight:700;font-size:12px;display:none;touch-action:none}
   #abilInfo,#puInfo,#mission{font-size:11px;margin-top:3px;letter-spacing:.6px;text-transform:uppercase}
@@ -83,6 +83,7 @@
     #stats{max-width:calc(100vw - 196px - var(--sl) - var(--sr))} #stage{font-size:13px;letter-spacing:1px;line-height:1.25}
     #board div:nth-of-type(n+6):not(.me){display:none}
     #topbtns{left:auto;right:calc(10px + var(--sr));top:calc(124px + var(--st));transform:none}
+    #timer{left:auto;right:calc(14px + var(--sr));top:calc(168px + var(--st));transform:none}
     #toast{white-space:normal;width:88vw;text-align:center;top:24%} #hint{left:calc(50% - 44px);bottom:calc(112px + var(--sb));width:calc(100vw - 112px);box-sizing:border-box}
   }
   @media (max-height:520px){ /* yatay telefon: menü sığsın */
@@ -96,8 +97,8 @@
 <canvas id="gl"></canvas>
 
 <div id="stats" class="hud pan">
-  <div id="stage">Göktaşı</div>
-  <div id="mass">Kütle: 0</div>
+  <div id="stage"></div>
+  <div id="mass"></div>
   <div id="bar"><div id="barfill"></div></div>
   <div id="next"></div>
   <div id="dashInfo"></div>
@@ -112,62 +113,51 @@
 <div id="joy"><div id="knob"></div></div>
 <div id="vig" class="hud"></div>
 <div id="warn" class="hud">&#9650;</div>
-<div id="topbtns"><button id="pauseBtn" title="Duraklat (P)">&#10073;&#10073;</button><button id="muteBtn" title="Ses (M)">&#9834;</button></div>
-<button id="boost">HIZ</button>
-<button id="dash">ATIL</button>
-<button id="abil">GÜÇ</button>
+<div id="topbtns"><button id="pauseBtn" data-title="tPause">&#10073;&#10073;</button><button id="muteBtn" data-title="tMute">&#9834;</button></div>
+<button id="boost" data-t="b_boost">HIZ</button>
+<button id="dash" data-t="b_dash">ATIL</button>
+<button id="abil" data-t="b_abil">GÜÇ</button>
 <div id="combo" class="hud"></div>
 <div id="timer" class="hud"></div>
 
 <div id="menu" class="overlay">
   <div class="card">
     <h1>COSMIVORE</h1>
-    <p id="intro">Küçük bir göktaşı olarak başla. Asteroitleri topla, büyü, evrimleş.<br>Senden küçük gezegenlere çarpıp parçala, parçalarını topla.<br>Senden büyük gezegen ve kayalara çarpma: parçalanırsın.</p>
-    <input id="name" maxlength="14" placeholder="Gezegen adın">
-    <button id="play">OYNA</button>
+    <p id="intro" data-t="intro">Küçük bir göktaşı olarak başla. Asteroitleri topla, büyü, evrimleş.<br>Senden küçük gezegenlere çarpıp parçala, parçalarını topla.<br>Senden büyük gezegen ve kayalara çarpma: parçalanırsın.</p>
+    <input id="name" maxlength="14" data-ph="ph" placeholder="Gezegen adın">
+    <button id="play" data-t="play">OYNA</button>
     <p id="gpuWarn" style="display:none;color:#ffb35a;font-size:13px"></p>
     <p id="challenge"></p>
     <button class="sm" id="modeBtn"></button>
     <p id="modeInfo"></p>
-    <button class="sm" id="howBtn">NASIL OYNANIR</button>
+    <button class="sm" id="langBtn"></button>
+    <button class="sm" id="howBtn" data-t="howBtn">NASIL OYNANIR</button>
     <button class="sm gfx"></button>
-    <div id="how">
-      <b>Amaç:</b> büyü, evrimleş, sıralamada rakipleri geç, kara delik olup son düşmanı yut.<br>
-      <b>İsim renkleri:</b> <i style="color:#7dff9a">yeşil</i> yiyebilirsin · <i style="color:#ffd76a">sarı</i> dengin, çarpışırsınız · <i style="color:#ff6a6a">kırmızı</i> seni yer, kaç · <i style="color:#c59bff">mor</i> dev, yavaştır ama dokunma.<br>
-      <b>Kayalar:</b> küçükler yörüngene girip sana yapışır. Senden büyük kayaya çarparsan parça kaybedersin.<br>
-      <b>Devler</b> (Leviathan, Behemoth, Golyat): senin onlarca katı büyüklükte, yavaş ama üstüne gelen gezegenler. Yenmezler. Ekranın kenarı kızarıyorsa çekim alanındasın: hızlanıp kaç. Halkalarında <b>altın kayalar</b> döner: çok kütle verir ama çekim alanının kıyısındadır.<br>
-      <b>Antimadde düğümü</b> (mor dikenli küre): senden küçükse ve dokunursan patlarsın, kütlenin %40'ı etrafa saçılır. Ne kadar büyürsen o kadar çok çıkar.<br>
-      <b>Güç</b> (Q ya da GÜÇ düğmesi): Kızıl Gezegen'den itibaren her aşamanın kendi gücü var: lav izi, kalkan, dondurma, fırtına, patlama dalgası, büyük çekim.<br>
-      <b>Güçlendirmeler:</b> parlayan kristaller. Mavi mıknatıs, yeşil hız, sarı kalkan, turuncu çift kütle.<br>
-      <b>Olaylar:</b> göktaşı yağmuru, altın kuyruklu yıldız, süpernova, solucan deliği. Duyuruyu ve radarı takip et.<br>
-      <b>Kombo:</b> 5 saniye içinde art arda gezegen parçalarsan her biri daha çok kütle verir.<br>
-      <b>Hızlanma</b> ve <b>atılma</b> kütle harcar. Atılma 3 saniyede bir kullanılır.<br>
-      <b>Erime:</b> Kızıl Gezegen'den sonra kütlen yavaşça azalır; beslenmezsen küçülürsün.<br>
-      <b>Duraklat</b> menüsünden gezegeninin görünümünü ve grafik kalitesini değiştirebilirsin.
-    </div>
+    <div id="how" data-t="how"></div>
     <p id="rec"></p>
-    <p style="font-size:12px;opacity:.6"><span id="help">Gezegen hep ileri gider. Fareyi gitmek istediğin yere götür ya da A / D ile dön &middot; Tıkla / Boşluk: hızlan &middot; Shift / sağ tık: atıl (ikisi de kütle harcar)</span></p>
+    <p style="font-size:12px;opacity:.6"><span id="help" data-t="help">Gezegen hep ileri gider. Fareyi gitmek istediğin yere götür ya da A / D ile dön &middot; Tıkla / Boşluk: hızlan &middot; Shift / sağ tık: atıl (ikisi de kütle harcar)</span></p>
   </div>
 </div>
 <div id="dead" class="overlay">
   <div class="card">
-    <h1 style="font-size:36px" id="deadTitle">PARÇALANDIN</h1>
+    <h1 style="font-size:36px" id="deadTitle"></h1>
     <p id="deadmsg"></p>
-    <button id="again">TEKRAR</button>
-    <button class="sm share">SKORU PAYLAŞ</button>
-    <button class="sm" id="toMenu">MENÜ</button>
+    <button id="again" data-t="again">TEKRAR</button>
+    <button class="sm share" data-t="shareBtn">SKORU PAYLAŞ</button>
+    <button class="sm" id="toMenu" data-t="menu">MENÜ</button>
   </div>
 </div>
 <div id="paused" class="overlay">
-  <div class="card"><h1 style="font-size:34px">DURAKLATILDI</h1><button id="resume">DEVAM</button><button class="sm" id="lookBtn"></button><button class="sm gfx"></button><p id="fps" style="font-size:12px"></p></div>
+  <div class="card"><h1 style="font-size:34px" data-t="paused">DURAKLATILDI</h1><button id="resume" data-t="resume">DEVAM</button><button class="sm" id="lookBtn"></button><button class="sm gfx"></button><p id="fps" style="font-size:12px"></p></div>
 </div>
 <div id="win" class="overlay">
-  <div class="card"><h1 style="font-size:36px">EVRENİN HÂKİMİ</h1><p id="winmsg"></p><button id="cont">DEVAM ET</button><button class="sm share">SKORU PAYLAŞ</button></div>
+  <div class="card"><h1 style="font-size:36px" data-t="winT">EVRENİN HÂKİMİ</h1><p id="winmsg"></p><button id="cont" data-t="cont">DEVAM ET</button><button class="sm share" data-t="shareBtn">SKORU PAYLAŞ</button></div>
 </div>
 <div id="err"></div>
 
 <script type="module">
 import * as THREE from './three.module.min.js';
+import { T as TX, TL, N, LANG, LANG_NAMES, nextLang } from './diller.js'; // bütün metinler diller.js'te
 
 // ---------- ayarlar ----------
 const N_AST = 3600, N_BOTS = 32, N_RIV = 8, START_MASS = 12, GOAL = 1e6; // GOAL: son düşmanın uyandığı kütle
@@ -215,6 +205,7 @@ const BOT_NAMES = ['Nebula','Kraken','Vega','Orion','Titan','Zobar','Pulsar','An
 const LIGHT = new THREE.Vector3(.55,.45,.7).normalize();
 // Gerçek oranlara yakın yarıçaplar: Ay 0.27, Mars 0.53, Dünya 1, Neptün 3.9, Jüpiter 11.2 (Dünya = 10 birim).
 // Yıldız gerçekte Dünya'nın 109 katı; oynanabilirlik için 30 kata sıkıştırıldı.
+TL('stages').forEach((n,i)=>STAGES[i].name=n); VARS.forEach((v,i)=>TL('v'+i).forEach((n,j)=>v[j].n=n)); // adlar seçili dilde
 const RTAB = [[1,.55],[12,1.2],[40,2.7],[150,5.3],[600,10],[3000,39],[15000,112],[80000,300],[300000,420]];
 const massOfR = r => { if(r<=.55) return 1; // radiusOf'un tersi
   for(let i=1;i<RTAB.length;i++){ const [m1,r1]=RTAB[i]; if(r<=r1){ const [m0,r0]=RTAB[i-1]; return m0*Math.pow(m1/m0, Math.log(r/r0)/Math.log(r1/r0)); } }
@@ -237,13 +228,13 @@ const wrapA = a => { while(a>Math.PI)a-=2*Math.PI; while(a<-Math.PI)a+=2*Math.PI
 const canvas = document.getElementById('gl');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({canvas, antialias:(devicePixelRatio||1)<=1, stencil:false, powerPreference:'high-performance'}); } // yüksek yoğunluklu ekranda kenar yumuşatma gereksiz
-catch(e){ const el=document.getElementById('err'); el.style.display='block'; el.textContent='WebGL başlatılamadı: '+e.message; throw e; }
+catch(e){ const el=document.getElementById('err'); el.style.display='block'; el.textContent=TX('webgl')+e.message; throw e; }
 // Ekran kartı yerine işlemciyle çizim yapılıyorsa (tarayıcıda donanım hızlandırma kapalı) oyun kaçınılmaz olarak kasar: haber ver.
 let softGL=false, gpuName='';
 try { const gl=renderer.getContext(), ex=gl.getExtension('WEBGL_debug_renderer_info'); gpuName=String(ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : '');
   softGL=/swiftshader|llvmpipe|software|basic render/i.test(gpuName); } catch(e){}
 if(softGL){ const w=document.getElementById('gpuWarn'); w.style.display='block';
-  w.innerHTML='Tarayıcın ekran kartını kullanmıyor, oyun bu yüzden kasabilir.<br>Tarayıcı ayarlarında <b>donanım hızlandırmayı</b> aç ve tarayıcıyı yeniden başlat.'; }
+  w.innerHTML=TX('gpu'); }
 const BASE_PR = softGL ? 1 : Math.min(devicePixelRatio||1, 1.5);
 renderer.setPixelRatio(BASE_PR);
 const scene = new THREE.Scene();
@@ -734,7 +725,7 @@ function blast(e,h){
     dropDebris(e.pos.x+Math.cos(an)*e.r*1.1, e.pos.z+Math.sin(an)*e.r*1.1, Math.max(1,loss*.9/n), Math.cos(an)*sp, Math.sin(an)*sp, 2, true); }
   impactFx(h.x, h.z, Math.max(h.r*1.6, e.r*.7), e.r*.3);
   burst(h.x, e.r*.3, h.z, 60, e.r*5+12, e.r*.25+.3, 1,.4,1, 1.4);
-  if(e.isPlayer){ toast('Antimadde! −'+Math.floor(loss).toLocaleString('tr')+' kütle', '#ff7af0'); shake=1.2; buzz([60,40,160]); boom(1); }
+  if(e.isPlayer){ toast(TX('antimat',N(loss)), '#ff7af0'); shake=1.2; buzz([60,40,160]); boom(1); }
   h.alive=false; h.g.visible=false; h.wait=rand(4,9);
 }
 function stepHazards(dt){
@@ -750,27 +741,26 @@ function stepHazards(dt){
 }
 
 // ---------- modlar ve günlük kurallar ----------
-const MODES = { klasik:'Klasik', zaman:'Zamana Karşı', hayatta:'Hayatta Kalma', gunluk:'Günlük Evren' };
-const MODE_INFO = { klasik:'Büyü, rakipleri geç, son düşmanı yut.', zaman:'3 dakikada ulaşabildiğin en yüksek kütle.',
-  hayatta:'Etrafındakilerin çoğu senden büyük ve gittikçe hızlanıyor. Büyü, kaç, ne kadar dayanırsın?', gunluk:'' };
+const MODES = { klasik:TX('m_klasik'), zaman:TX('m_zaman'), hayatta:TX('m_hayatta'), gunluk:TX('m_gunluk') };
+const MODE_INFO = { klasik:TX('i_klasik'), zaman:TX('i_zaman'), hayatta:TX('i_hayatta'), gunluk:'' };
 let mode = MODES[store.get('kozmik_mode')] ? store.get('kozmik_mode') : 'klasik';
 const today = new Date().toISOString().slice(0,10);
-const DAILY_RULES = [['haz','çift antimadde'],['decay','hızlı erime'],['pu','bol güçlendirme'],['riv','hızlı rakipler'],['evt','sık olaylar'],['rock','zengin kayalar']];
+const DAILY_RULES = ['haz','decay','pu','riv','evt','rock'].map(k=>[k,TX('d_'+k)]);
 const daily = (()=>{ let h=0; for(const c of today) h=(h*31+c.charCodeAt(0))>>>0; const a=h%6, b=(a+1+(h>>>3)%5)%6; return [DAILY_RULES[a],DAILY_RULES[b]]; })();
-MODE_INFO.gunluk = 'Bugünün kuralları: '+daily[0][1]+' ve '+daily[1][1]+'. Herkes aynı gün aynı kurallarla oynar.';
+MODE_INFO.gunluk = TX('i_gunluk', daily[0][1], daily[1][1]);
 const rule = k => mode==='gunluk' && (daily[0][0]===k || daily[1][0]===k);
 const recKey = () => 'kozmik_rec_'+mode+(mode==='gunluk' ? '_'+today : '');
 const modeRec = () => +store.get(recKey())||0;
 const score = () => mode==='hayatta' ? playTime : best;
-const fmtM = v => v>=1e9 ? (v/1e9).toLocaleString('tr',{maximumFractionDigits:2})+' Mr' : v>=1e7 ? (v/1e6).toLocaleString('tr',{maximumFractionDigits:1})+' Mn' : Math.floor(v).toLocaleString('tr');
-const scoreText = v => mode==='hayatta' ? Math.floor(v)+' sn' : Math.floor(v).toLocaleString('tr');
+const fmtM = N;
+const scoreText = v => mode==='hayatta' ? Math.floor(v)+TX('sec') : N(v);
 const fmtT = v => Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0');
 // paylaşılan skor bağlantısı: ?r=ad&s=skor&m=mod
 let rivalShare=null;
 { const P=new URLSearchParams(location.search), sc=+P.get('s');
-  if(sc>0){ rivalShare={ n:(P.get('r')||'Arkadaşın').slice(0,14), s:sc, m:MODES[P.get('m')] ? P.get('m') : 'klasik', beaten:false }; mode=rivalShare.m; } }
+  if(sc>0){ rivalShare={ n:(P.get('r')||TX('friend')).slice(0,14), s:sc, m:MODES[P.get('m')] ? P.get('m') : 'klasik', beaten:false }; mode=rivalShare.m; } }
 // görünümler başarıyla açılır: ilk ikisi açık, sonrakiler toplam ilerlemeyle
-const UNLOCK = [null,null,['25 gezegen parçala',()=>stats.eaten,25],['5 rakip ele',()=>stats.rivals,5],['Son düşmanı yen',()=>stats.wins,1]];
+const UNLOCK = [null,null,[TX('u2'),()=>stats.eaten,25],[TX('u3'),()=>stats.rivals,5],[TX('u4'),()=>stats.wins,1]];
 const unlocked = v => v<2 || UNLOCK[v][1]()>=UNLOCK[v][2];
 function pickLook(t){ if(fav[t]!=null && unlocked(fav[t]%5)) return fav[t]%5; const o=[0,1,2,3,4].filter(unlocked); return o[Math.random()*o.length|0]; }
 let slowT=0, evoT=0;
@@ -783,7 +773,7 @@ function hurt(e, frac, n){ // kütlenin bir kısmını kızgın parça olarak sa
 }
 
 // ---------- güçlendirmeler ve olay nesneleri ----------
-const PU = { mag:['MIKNATIS',0x6fe3ff,12], spd:['HIZ',0x7dff9a,10], grd:['KALKAN',0xffd76a,8], dbl:['ÇİFT KÜTLE',0xff8a3a,12], comet:['',0xfff2a0,0], worm:['',0xb98cff,0] };
+const PU = { mag:[TX('p_mag'),0x6fe3ff,12], spd:[TX('p_spd'),0x7dff9a,10], grd:[TX('p_grd'),0xffd76a,8], dbl:[TX('p_dbl'),0xff8a3a,12], comet:['',0xfff2a0,0], worm:['',0xb98cff,0] };
 const puT = { mag:0, spd:0, dbl:0 };
 const N_PU=8, pickups=[]; // 0-5 güçlendirme, 6 kuyruklu yıldız, 7 solucan deliği
 { const tex=glowTex([[0,'#fff'],[.18,'#fffc'],[.5,'#fff4'],[1,'#fff0']]), geo=new THREE.OctahedronGeometry(1,0);
@@ -797,10 +787,10 @@ function spawnPU(p){ const ang=rand(0,6.283), d=WORLD.r*rand(12,40)+rand(40,200)
   placePU(p, ['mag','spd','grd','dbl'][Math.random()*4|0], WORLD.c.x+Math.cos(ang)*d, WORLD.c.z+Math.sin(ang)*d, Math.max(.8,WORLD.r*.3), 60); }
 function takePU(p){ p.alive=false; p.g.visible=false; p.wait=rand(8,18); const k=p.kind; blip(660,.25,.08,1.5); buzz(20);
   burst(p.x,0,p.z, 40, player.r*4+8, player.r*.25+.3, 1,1,1, .8);
-  if(k==='comet'){ const rw=Math.max(10,player.mass*.15); player.mass+=rw; toast('Altın kuyruklu yıldız! +'+Math.floor(rw).toLocaleString('tr'), '#fff2a0'); return; }
+  if(k==='comet'){ const rw=Math.max(10,player.mass*.15); player.mass+=rw; toast(TX('cometGot',N(rw)), '#fff2a0'); return; }
   if(k==='worm'){ const an=rand(0,6.283), d=WORLD.AR*.55, dx=Math.cos(an)*d, dz=Math.sin(an)*d;
     player.pos.x+=dx; player.pos.z+=dz; camera.position.x+=dx; camera.position.z+=dz; player.shield=Math.max(player.shield,2.5);
-    toast('Solucan deliği: başka bir bölgedesin', '#b98cff'); flashAt(player.pos.x,player.pos.z,player.r*2); return; }
+    toast(TX('wormGo'), '#b98cff'); flashAt(player.pos.x,player.pos.z,player.r*2); return; }
   if(k==='grd') player.guard=Math.max(player.guard||0, PU.grd[2]); else puT[k]=PU[k][2];
   toast(PU[k][0]+'!', '#'+PU[k][1].toString(16).padStart(6,'0')); misAdd('pu');
 }
@@ -825,43 +815,44 @@ function novaBlow(e){ const R=e.r;
   for(const o of ents){ if(o===e || !o.alive || o.boss || o.titan || o.shield>0 || o.guard>0) continue;
     const dx=o.pos.x-e.pos.x, dz=o.pos.z-e.pos.z, d=Math.hypot(dx,dz); if(d>R*5+o.r) continue;
     o.mass=Math.max(6,o.mass*.7); o.flash=1; o.hitI=1; o.pos.x+=dx/(d+.01)*R*1.5; o.pos.z+=dz/(d+.01)*R*1.5;
-    if(o.isPlayer){ toast('Süpernova dalgası! Kütlenin %30\'u gitti', '#ff8a6a'); shake=1.2; buzz(150); } }
+    if(o.isPlayer){ toast(TX('novaHit'), '#ff8a6a'); shake=1.2; buzz(150); } }
   e.alive=false; e.dieT=.4; e.dieBy=null; e.nova=0; e.respawn=rand(2,4);
 }
 function startEvent(){
   const r=WORLD.r, fx=Math.sin(player.a), fz=Math.cos(player.a), k=Math.random();
   if(k>=.6 && k<.82){ // süpernova: yakındaki bir gezegen
     let t=null, td=r*45+300; for(const e of ents){ if(!e.alive || e.isPlayer || e.rival || e.boss || e.nova>0 || e.r>r*3.3) continue; const d=dP(e); if(d<td){ td=d; t=e; } }
-    if(t){ t.nova=9; toast('Süpernova! '+t.name+' 9 sn sonra patlayacak', '#ff8a3a'); boom(.5); return; } }
+    if(t){ t.nova=9; toast(TX('nova',t.name), '#ff8a3a'); boom(.5); return; } }
   if(k>=.82){ const sd=rand(-1,1)*r*8; placePU(pickups[7], 'worm', player.pos.x+fx*(r*16+40)+fz*sd, player.pos.z+fz*(r*16+40)-fx*sd, Math.max(1.2,r*.7), 25);
-    toast('Solucan deliği açıldı', '#b98cff'); return; }
+    toast(TX('wormOpen'), '#b98cff'); return; }
   if(k>=.34 && k<.6){ const sd=Math.random()<.5?1:-1, sp=speedOf(r);
     placePU(pickups[6], 'comet', player.pos.x+fx*(r*22+60)+fz*sd*(r*26+80), player.pos.z+fz*(r*22+60)-fx*sd*(r*26+80), Math.max(1,r*.45), 22, -fz*sd*sp*1.05+fx*sp*.6, fx*sd*sp*1.05+fz*sp*.6);
-    toast('Altın kuyruklu yıldız geçiyor, yakala!', '#fff2a0'); return; }
+    toast(TX('comet'), '#fff2a0'); return; }
   const an=player.a+rand(-.8,.8), d=r*rand(18,28)+40, cx=player.pos.x+Math.sin(an)*d, cz=player.pos.z+Math.cos(an)*d;
   for(let q=0;q<90;q++){ const a2=rand(0,6.283), rr=Math.sqrt(Math.random())*(r*7+20); dropDebris(cx+Math.cos(a2)*rr, cz+Math.sin(a2)*rr, Math.max(1,WORLD.mass*rand(.003,.012)), 0,0,0,false); }
-  evMark={ x:cx, z:cz, t:25 }; toast('Göktaşı yağmuru! Radardaki sarı halkaya git', '#ffd76a');
+  evMark={ x:cx, z:cz, t:25 }; toast(TX('rain'), '#ffd76a');
 }
 function stepEvents(dt){ if(state!=='play' || !player.alive) return;
   if(evMark){ evMark.t-=dt; if(evMark.t<=0) evMark=null; }
   evT-=dt; if(evT<=0){ evT=rand(45,75)*(rule('evt') ? .5 : 1); startEvent(); } }
 
 // ---------- görevler ve kombo ----------
+const PW = TL('powers');
 const MISSIONS = [
-  { k:'eat',   t:n=>n+' gezegen parçala', n:()=>2+(Math.random()*3|0) },
-  { k:'rock',  t:n=>n+' kaya topla', n:()=>15+(Math.random()*3|0)*5 },
-  { k:'grow',  t:n=>'Kütleni %'+n+' artır', n:()=>40 },
-  { k:'pu',    t:n=>'Bir güçlendirme topla', n:()=>1 },
-  { k:'abil',  t:n=>'Gücünü '+n+' kez kullan', n:()=>2, ok:()=>player.type>=2 },
-  { k:'combo', t:n=>'x'+n+' kombo yap', n:()=>3 },
-  { k:'calm',  t:n=>n+' sn hızlanmadan ve atılmadan ilerle', n:()=>30 },
-  { k:'rival', t:n=>'Bir rakibi ele', n:()=>1, ok:()=>rivals.some(b=>b.alive && eats(player,b)) },
+  { k:'eat',   t:n=>TX('q_eat',n), n:()=>2+(Math.random()*3|0) },
+  { k:'rock',  t:n=>TX('q_rock',n), n:()=>15+(Math.random()*3|0)*5 },
+  { k:'grow',  t:n=>TX('q_grow',n), n:()=>40 },
+  { k:'pu',    t:n=>TX('q_pu',n), n:()=>1 },
+  { k:'abil',  t:n=>TX('q_abil',n), n:()=>2, ok:()=>player.type>=2 },
+  { k:'combo', t:n=>TX('q_combo',n), n:()=>3 },
+  { k:'calm',  t:n=>TX('q_calm',n), n:()=>30 },
+  { k:'rival', t:n=>TX('q_rival',n), n:()=>1, ok:()=>rivals.some(b=>b.alive && eats(player,b)) },
 ];
 let mis=null, misWait=8, misDone=0, comboN=0, comboT=0;
 function newMission(){ let m; do{ m=MISSIONS[Math.random()*MISSIONS.length|0]; }while(m.ok && !m.ok()); const n=m.n(); mis={ k:m.k, n, p:0, text:m.t(n), base:player.mass }; }
 function misAdd(k, v=1){ if(!mis || mis.k!==k) return; mis.p = k==='combo' ? Math.max(mis.p,v) : mis.p+v; if(mis.p>=mis.n) misComplete(); }
 function misComplete(){ const rw=Math.max(5,player.mass*.08); player.mass+=rw; misDone++; mis=null; misWait=5;
-  toast('Görev tamam! +'+Math.floor(rw).toLocaleString('tr')+' kütle', '#7dff9a'); blip(523,.25,.08); setTimeout(()=>blip(784,.3,.07),110); }
+  toast(TX('misDone',N(rw)), '#7dff9a'); blip(523,.25,.08); setTimeout(()=>blip(784,.3,.07),110); }
 function stepMissions(dt){ if(state!=='play' || !player.alive) return;
   if(comboT>0){ comboT-=dt; if(comboT<=0) comboN=0; }
   if(!mis){ misWait-=dt; if(misWait<=0) newMission(); return; }
@@ -871,7 +862,7 @@ function comboHit(a,b){ comboN++; comboT=5;
   if(comboN>=2){ a.mass+=b.mass*Math.min(.3,.06*(comboN-1)); blip(380+comboN*90,.2,.08,1.3); misAdd('combo',comboN); } }
 
 // ---------- aşama güçleri ----------
-const ABIL = [null,null,{ n:'Lav İzi', cd:14, d:4 },{ n:'Manyetik Kalkan', cd:18, d:4 },{ n:'Dondurma', cd:16, d:5 },{ n:'Fırtına', cd:16, d:5 },{ n:'Patlama Dalgası', cd:14, d:0 },{ n:'Büyük Çekim', cd:16, d:4 }];
+const ABIL = [null,null,{ n:PW[0], cd:14, d:4 },{ n:PW[1], cd:18, d:4 },{ n:PW[2], cd:16, d:5 },{ n:PW[3], cd:16, d:5 },{ n:PW[4], cd:14, d:0 },{ n:PW[5], cd:16, d:4 }];
 let abilCd=0, abilT=0, abilK=0, trailAcc=0; const trail=[];
 function useAbility(){ const t=player.type, A=ABIL[t]; if(state!=='play' || paused || !player.alive || !A || abilCd>0) return;
   abilCd=A.cd; abilT=A.d; abilK=t; misAdd('abil'); blip(300,.4,.09,2); buzz(25); shockwave(player.pos.x,player.pos.z,player.r*1.2); toast(A.n+'!', '#d9c2ff');
@@ -903,14 +894,14 @@ const arrow = new THREE.Mesh(arrowGeo, hudMat); arrow.visible=false; scene.add(a
 const aimRing = new THREE.Mesh(new THREE.RingGeometry(.7,1,40), hudMat); aimRing.rotation.x=-Math.PI/2; aimRing.visible=false; scene.add(aimRing);
 
 // ---------- oyuncu + botlar ----------
-const player = makeEntity('Sen', true);
+const player = makeEntity(TX('you'), true);
 const names = BOT_NAMES.slice().sort(()=>Math.random()-.5);
 // İlk N_RIV bot rakiptir: kütleleri kalıcıdır, sen görmesen de büyürler; boyları sana yakınken çevrende belirirler.
 const rivals = [];
 for(let i=0;i<N_BOTS;i++){ const b=makeEntity(names[i%names.length], false);
   if(i<N_RIV){ b.rival={ mass:rand(10,30), rate:rand(.008,.013), f:[.12,.2,.32,.45,.6,.8,1.15,1.6][i] }; b.respawn=rand(1,4); rivals.push(b); } else respawnBot(b); }
-const boss = makeEntity('Büyük Yutucu', false); boss.boss = true; // 1.000.000 kütlede uyanır
-const titans = []; for(const n of ['Leviathan','Behemoth','Golyat']){ const t=makeEntity(n, false); t.titan=true; t.respawn=20+15*titans.length+rand(0,6); titans.push(t); }
+const boss = makeEntity(TX('bossName'), false); boss.boss = true; // 1.000.000 kütlede uyanır
+const titans = []; for(const n of TL('titans')){ const t=makeEntity(n, false); t.titan=true; t.respawn=20+15*titans.length+rand(0,6); titans.push(t); }
 TITANS=titans; let dread=0;
 let bossOn=false, rivalKills=0;
 const rivalMass = b => b.alive ? b.mass : b.rival.mass;
@@ -919,7 +910,7 @@ const rivalMass = b => b.alive ? b.mass : b.rival.mass;
 let steer = 0, keyL=false, keyR=false, mouseBoost=false, keyBoost=false, btnBoost=false, pointerSteer=0;
 const isTouch = matchMedia('(pointer:coarse)').matches;
 const boostBtn = document.getElementById('boost');
-if(isTouch){ document.getElementById('help').textContent='Gezegen hep ileri gider. Ekrana bas, parmağını sola / sağa kaydır · HIZ: hızlan · ATIL: ileri atıl (ikisi de kütle harcar)'; }
+if(isTouch){ document.getElementById('help').textContent=TX('helpTouch'); }
 // Fare: gezegen imlecin gösterdiği noktaya döner. Dokunmatik: bastığın yerde çıkan çubuğu sola / sağa it.
 let mouseActive=false, mouseX=0, mouseY=0, joyId=null, joyX=0, joyY=0;
 const joy=document.getElementById('joy'), knob=document.getElementById('knob');
@@ -1011,50 +1002,46 @@ let record = +store.get('kozmik_best')||0;
 const stats = loadJ('kozmik_stats', { games:0, eaten:0, stage:0, rivals:0, wins:0 });
 function saveStats(){ stats.eaten+=eaten; stats.rivals+=rivalKills; stats.stage=Math.max(stats.stage, stageOf(best)); store.set('kozmik_stats', JSON.stringify(stats)); }
 let tipI=0, camZoom=1, warnOn=false;
-const TIPS = [ [12,'İsim renkleri: <b style="color:#7dff9a">yeşil</b> yiyebilirsin · <b style="color:#ffd76a">sarı</b> dengin · <b style="color:#ff6a6a">kırmızı</b> kaç · <b style="color:#c59bff">mor</b> dev, dokunma'],
-  [30,'Küçük kayalar yörüngene girip sana yapışır. <b>Senden büyük kayaya çarpma</b>, parça kaybedersin.'],
-  [50,'<b>Atılma</b>: kütlenin %8\'i karşılığı ileri fırlarsın. Kaçan avı yakalamak için kullan.'],
-  [75,'Sağ üstteki sıralama gerçek bir yarış: rakipler sen görmesen de büyüyor. Birini yersen baştan başlar.'],
-  [90,'<b style="color:#ff7af0">Mor dikenli küreler antimadde.</b> Dokunursan patlarsın ve kütlenin %40\'ı saçılır. Radarda mor karo olarak görünür.'],
-  [98,'<b>Güç</b>: Kızıl Gezegen olunca Q ile (telefonda GÜÇ) aşamana özel gücü kullanırsın. Sol üstte adı yazar.'],
-  [105,'Kızıl Gezegen\'den sonra kütlen yavaşça <b>erir</b>. Beslenmeye devam et.'] ];
+const TIPS = [12,30,50,75,90,98,105].map((s,i)=>[s,TX('t'+(i+1))]);
 function showHint(html, ms){ const h=$('hint'); h.innerHTML=html; h.style.opacity=1; clearTimeout(h._t); h._t=setTimeout(()=>h.style.opacity=0, ms); }
 // grafik kalitesi: otomatik ya da sabit
-const GFX = { auto:'Otomatik', low:'Düşük', mid:'Orta', high:'Yüksek' }; let gfx = GFX[store.get('kozmik_gfx')] ? store.get('kozmik_gfx') : 'auto';
+const GFX = { auto:TX('g_auto'), low:TX('g_low'), mid:TX('g_mid'), high:TX('g_high') }; let gfx = GFX[store.get('kozmik_gfx')] ? store.get('kozmik_gfx') : 'auto';
 function applyGfx(){ tuneOff = gfx!=='auto'; prScale = gfx==='low' ? .5 : gfx==='mid' ? .75 : 1; prMax=1; renderer.setPixelRatio(BASE_PR*prScale);
-  for(const b of document.querySelectorAll('.gfx')) b.textContent='Grafik: '+GFX[gfx]; }
+  for(const b of document.querySelectorAll('.gfx')) b.textContent=TX('gfx')+GFX[gfx]; }
 for(const b of document.querySelectorAll('.gfx')) b.onclick=()=>{ const k=Object.keys(GFX); gfx=k[(k.indexOf(gfx)+1)%k.length]; store.set('kozmik_gfx',gfx); applyGfx(); };
 applyGfx();
 const abilBtn=$('abil');
 abilBtn.addEventListener('pointerdown', e=>{ e.preventDefault(); useAbility(); });
 addEventListener('keydown', e=>{ if(e.target.tagName==='INPUT') return; if((e.code==='KeyQ'||e.code==='KeyF') && !e.repeat) useAbility(); });
-function menuInfo(){ $('modeBtn').textContent='Mod: '+MODES[mode]; const r=modeRec();
+function menuInfo(){ $('modeBtn').textContent=TX('mode')+MODES[mode]; const r=modeRec();
   const nx=[2,3,4].find(v=>!unlocked(v)), open=[0,1,2,3,4].filter(unlocked).length*8;
-  $('modeInfo').innerHTML=MODE_INFO[mode]+(r>0 ? '<br>Bu moddaki rekorun: <b>'+scoreText(r)+'</b>' : '')+'<br>Açık görünüm: <b>'+open+'/40</b>'+(nx ? ' · Sıradaki: '+UNLOCK[nx][0]+' ('+Math.min(UNLOCK[nx][2],UNLOCK[nx][1]())+'/'+UNLOCK[nx][2]+')' : '');
-  $('challenge').textContent = rivalShare ? rivalShare.n+' seni bekliyor: '+MODES[rivalShare.m]+' modunda '+(rivalShare.m==='hayatta' ? rivalShare.s+' sn' : rivalShare.s.toLocaleString('tr')+' kütle')+'. Geç onu!' : ''; }
+  $('modeInfo').innerHTML=MODE_INFO[mode]+(r>0 ? '<br>'+TX('modeRec')+'<b>'+scoreText(r)+'</b>' : '')+'<br>'+TX('looks',open)+(nx ? TX('nextLook',UNLOCK[nx][0],Math.min(UNLOCK[nx][2],UNLOCK[nx][1]()),UNLOCK[nx][2]) : '');
+  $('challenge').textContent = rivalShare ? TX('waiting',rivalShare.n,MODES[rivalShare.m],rivalShare.m==='hayatta' ? rivalShare.s+TX('sec') : TX('mass',N(rivalShare.s))) : ''; }
+for(const k of ['boost','dash','abil']) $(k).classList.toggle('long', $(k).textContent.length>5); // uzun çeviriler düğmeye sığsın
+$('langBtn').textContent=TX('lang')+LANG_NAMES[LANG]; $('langBtn').onclick=()=>{ store.set('kozmik_name', $('name').value.trim()); nextLang(); };
 $('modeBtn').onclick=()=>{ const k=Object.keys(MODES); mode=k[(k.indexOf(mode)+1)%k.length]; store.set('kozmik_mode',mode); menuInfo(); };
 $('toMenu').onclick=()=>{ state='menu'; $('dead').style.display='none'; $('menu').style.display='flex'; menuInfo(); };
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); // mağaza uygulaması mı
 function shareScore(){ const sc=Math.floor(score()), url=(NATIVE ? 'https://zobarkaan.github.io/planet/' : location.origin+location.pathname)+'?r='+encodeURIComponent(player.name)+'&s='+sc+'&m='+mode;
-  const text='Cosmivore\'da '+MODES[mode]+' modunda '+scoreText(sc)+(mode==='hayatta'?' dayandım':' kütleye ulaştım')+'. Geçebilir misin?';
+  const text=TX(mode==='hayatta'?'shareT':'share',MODES[mode],scoreText(sc));
   if(NATIVE && window.Capacitor.nativePromise) window.Capacitor.nativePromise('Share','share',{ title:'Cosmivore', text, url }).catch(()=>{});
   else if(navigator.share) navigator.share({ title:'Cosmivore', text, url }).catch(()=>{});
-  else if(navigator.clipboard) navigator.clipboard.writeText(text+' '+url).then(()=>toast('Bağlantı kopyalandı', '#7dff9a'), ()=>toast('Kopyalanamadı', '#ff8a6a')); }
+  else if(navigator.clipboard) navigator.clipboard.writeText(text+' '+url).then(()=>toast(TX('copied'), '#7dff9a'), ()=>toast(TX('notCopied'), '#ff8a6a')); }
 for(const b of document.querySelectorAll('.share')) b.onclick=shareScore;
 function gameOver(title, lead){ state='dead'; const sc=score(), old=modeRec();
   $('deadTitle').textContent=title;
-  $('deadmsg').innerHTML=lead+`<br>${mode==='hayatta'?'Süre':'En yüksek kütle'}: <b>${scoreText(sc)}</b> &middot; Yutulan: <b>${eaten}</b> &middot; Elenen rakip: <b>${rivalKills}</b> &middot; Görev: <b>${misDone}</b>${sc>old && old>0 ? '<br><b>Yeni rekor!</b>' : ''}`;
+  $('deadmsg').innerHTML=lead+`<br>${TX(mode==='hayatta'?'s_time':'s_best')}: <b>${scoreText(sc)}</b> &middot; ${TX('s_eaten')}: <b>${eaten}</b> &middot; ${TX('s_riv')}: <b>${rivalKills}</b> &middot; ${TX('s_mis')}: <b>${misDone}</b>${sc>old && old>0 ? '<br><b>'+TX('newRec')+'</b>' : ''}`;
   saveStats(); saveRecord(); $('topbtns').style.display='none'; $('dead').style.display='flex';
   boostBtn.style.display='none'; dashBtn.style.display='none'; abilBtn.style.display='none'; }
 $('howBtn').onclick=()=>{ const h=$('how'); h.style.display = h.style.display==='block' ? 'none' : 'block'; };
-function lookLabel(){ $('lookBtn').textContent = player.alive && player.type>=0 ? 'Görünüm: '+VARS[player.type][player.vari].n+' (değiştir, '+[0,1,2,3,4].filter(unlocked).length+'/5 açık)' : 'Görünüm'; }
+function lookLabel(){ $('lookBtn').textContent = player.alive && player.type>=0 ? TX('look2',VARS[player.type][player.vari].n,[0,1,2,3,4].filter(unlocked).length) : TX('look'); }
 $('lookBtn').onclick=()=>{ if(!player.alive||player.type<0) return; let v=player.vari; do{ v=(v+1)%5; }while(!unlocked(v));
   setLook(player, player.type, v); fav[player.type]=v; store.set('kozmik_fav', JSON.stringify(fav)); lookLabel(); renderer.render(scene,camera); };
-function showRecord(){ $('rec').textContent = record>0 ? 'Rekor: '+Math.floor(record).toLocaleString('tr')+' · En yüksek aşama: '+STAGES[stats.stage].name+' · Yutulan: '+stats.eaten+' · Elenen rakip: '+stats.rivals+' · Oyun: '+stats.games+(stats.wins?' · Zafer: '+stats.wins:'') : ''; }
+function showRecord(){ $('rec').textContent = record>0 ? TX('rec',N(record),STAGES[stats.stage].name,stats.eaten,stats.rivals,stats.games)+(stats.wins?TX('wins')+stats.wins:'') : ''; }
 function saveRecord(){ if(mode==='klasik' && best>record){ record=best; store.set('kozmik_best', String(Math.floor(record))); }
   const sc=Math.floor(score()); if(sc>modeRec()) store.set(recKey(), String(sc)); showRecord(); menuInfo(); }
 $('name').value = store.get('kozmik_name')||''; showRecord(); menuInfo();
-function setPause(p){ if(p && state!=='play') return; paused=p; if(p){ lookLabel(); $('fps').textContent='Kare hızı: '+Math.round(1000/frameEma)+'/sn · çözünürlük: %'+Math.round(prScale*100)+(gpuName ? ' · '+gpuName.replace(/^ANGLE \(|\)$/g,'').slice(0,60) : ''); } $('paused').style.display=p?'flex':'none'; applyVolume(); }
+function setPause(p){ if(p && state!=='play') return; paused=p; if(p){ lookLabel(); $('fps').textContent=TX('fps',Math.round(1000/frameEma),Math.round(prScale*100))+(gpuName ? ' · '+gpuName.replace(/^ANGLE \(|\)$/g,'').slice(0,60) : ''); } $('paused').style.display=p?'flex':'none'; applyVolume(); }
 function setMute(m){ muted=m; store.set('kozmik_muted', m?'1':'0'); $('muteBtn').style.opacity=m?.4:1; applyVolume(); }
 $('pauseBtn').onclick=()=>setPause(true); $('resume').onclick=()=>setPause(false);
 $('muteBtn').onclick=()=>setMute(!muted); $('muteBtn').style.opacity=muted?.4:1;
@@ -1066,7 +1053,7 @@ addEventListener('keydown', e=>{ if(e.target.tagName==='INPUT') return;
 function menuFocus(){ const f=ents[N_RIV+1]; return (f&&f.alive) ? f : (ents.find(e=>!e.isPlayer&&e.alive)||f); }
 function startGame(){
   initAudio(); if(actx && actx.state==='suspended') actx.resume();
-  player.name = $('name').value.trim() || 'Sen'; store.set('kozmik_name', $('name').value.trim());
+  player.name = $('name').value.trim() || TX('you'); store.set('kozmik_name', $('name').value.trim());
   paused=false; won=false; playTime=0; applyVolume();
   const f0=menuFocus(); WORLD.c.x=f0.pos.x; WORLD.c.z=f0.pos.z; WORLD.mass=START_MASS; WORLD.r=radiusOf(START_MASS); WORLD.AR=1300+WORLD.r*75;
   for(const b of ents) if(!b.isPlayer){ b.alive=false; b.group.visible=false; b.dieT=0; }
@@ -1080,10 +1067,9 @@ function startGame(){
   for(const b of ents) if(!b.isPlayer && !b.boss){ if(b.rival){ b.rival.mass=rand(10,30); b.rival.rate=rand(.008,.013); b.respawn=rand(2,6); } else if(b.titan){ b.alive=false; b.group.visible=false; b.respawn=20+15*titans.indexOf(b)+rand(0,6); } else respawnBot(b); }
   freeAst.length=0; for(const a of ast) respawnAst(a, true);
   for(let n=0;n<110;n++){ const a=ast[n], an=rand(0,6.283), d=rand(6,140); placeAst(a, player.pos.x+Math.cos(an)*d, player.pos.z+Math.sin(an)*d, Math.exp(Math.pow(Math.random(),2)*1.6)); }
-  toast(mode==='hayatta' ? 'Dayan!' : mode==='zaman' ? '3 dakikan var' : '12 sn koruma kalkanı', '#9fe8ff');
+  toast(mode==='hayatta' ? TX('go_h') : mode==='zaman' ? TX('go_z') : TX('go_k'), '#9fe8ff');
   showHint(isTouch
-    ? 'Gezegenin <b>hep ileri</b> gider.<br>Ekrana bas, parmağını <b>sola / sağa</b> kaydırarak dön. <b>HIZ</b> ile hızlan, <b>ATIL</b> ile avın üstüne atıl.'
-    : 'Gezegenin <b>hep ileri</b> gider.<br><b>Fareyi</b> gitmek istediğin yere götür (ya da <b>A / D</b>). Hızlanmak için <b>tıkla</b> ya da <b>Boşluk</b>, atılmak için <b>Shift</b> ya da <b>sağ tık</b>.', 9000);
+    ? TX('startTouch') : TX('startMouse'), 9000);
   camYaw = player.a; state='play';
   $('menu').style.display='none'; $('dead').style.display='none'; $('win').style.display='none'; $('paused').style.display='none';
   $('topbtns').style.display='flex';
@@ -1099,7 +1085,7 @@ let shake=0;
 function finalWin(){
   won=true; paused=true; applyVolume(); saveRecord(); stats.wins++; saveStats(); eaten=0; rivalKills=0; showRecord();
   const m=Math.floor(playTime/60), sn=Math.floor(playTime%60);
-  $('winmsg').innerHTML=`<b>Büyük Yutucu</b>'yu yuttun; evrende senden büyüğü kalmadı.<br>Süre: <b>${m} dk ${sn} sn</b> &middot; En yüksek kütle: <b>${Math.floor(best).toLocaleString('tr')}</b>`;
+  $('winmsg').innerHTML=TX('winmsg',m,sn,N(best));
   $('win').style.display='flex'; blip(262,.6,.09); setTimeout(()=>blip(392,.6,.08),150); setTimeout(()=>blip(523,.8,.08),300); buzz([80,60,80,60,200]);
 }
 function eatPlanet(a,b){
@@ -1110,13 +1096,13 @@ function eatPlanet(a,b){
   fxOn(a, ux/ul, uz/ul, Math.max(b.r*.9, a.r*.4));
   a.hitI=1; a.mat.uniforms.uHitDir.value.set(ux/ul,0,uz/ul);
   a.flash=Math.max(a.flash,.45);
-  if(b.isPlayer){ killer=a.name; gameOver(a.titan ? 'YUTULDUN' : 'PARÇALANDIN', a.titan ? `<b>${a.name}</b> seni çekip yuttu. Devlerin çekim alanına girme.` : `<b>${a.name}</b> sana çarptı ve seni parçaladı.`); blip(120,.5,.08); shake=1; buzz(250); }
+  if(b.isPlayer){ killer=a.name; gameOver(TX(a.titan?'dead1':'dead2'), TX(a.titan?'by1':'by2',a.name)); blip(120,.5,.08); shake=1; buzz(250); }
   else { b.respawn = rand(1.5,4);
     if(b.rival){ b.rival.mass=Math.max(rand(12,30), b.mass*.08); b.respawn=8; } // elenen rakip çok geriye düşer
     if(a.isPlayer){ eaten++; shake=.6; buzz(35); blip(420,.35,.1,.35); slowT=.16; comboHit(a,b); misAdd('eat'); if(b.rival) misAdd('rival');
       if(b.boss) finalWin();
-      else if(b.rival){ rivalKills++; toast(`Rakip ${b.name} elendi!`, '#ffb37a'); }
-      else toast(`${b.name} parçalandı!`, '#ffd76a'); } }
+      else if(b.rival){ rivalKills++; toast(TX('rivOut',b.name), '#ffb37a'); }
+      else toast(TX('broke',b.name), '#ffd76a'); } }
 }
 const o_r = o => o.r*.8;
 function botThink(b){
@@ -1170,7 +1156,7 @@ function peerCrash(a,b,d){
     for(let q=0;q<4;q++){ const an=Math.atan2(sz,sx)+rand(-1.4,1.4), sp=speedOf(e.r)*.6+rand(0,8);
       dropDebris(cx+Math.cos(an)*e.r*.4, cz+Math.sin(an)*e.r*.4, Math.max(1,loss*.85/4), Math.cos(an)*sp, Math.sin(an)*sp, .9, true); }
     const vx=Math.sin(e.a), vz=Math.cos(e.a), dn=vx*sx+vz*sz; if(dn<0){ e.a=Math.atan2(vx-2*dn*sx, vz-2*dn*sz); e.targetA=e.a; }
-    if(e.isPlayer && loss>0){ toast('Çarpışma! −'+Math.max(1,Math.floor(loss))+' kütle', '#ff8a6a'); blip(150,.3,.1,.5); shake=1; buzz(90); } }
+    if(e.isPlayer && loss>0){ toast(TX('crash',N(Math.max(1,loss))), '#ff8a6a'); blip(150,.3,.1,.5); shake=1; buzz(90); } }
   fxOn(b, nx, nz, Math.min(a.r,b.r)*.8);
 }
 // Kim kimi yer: çapı %12 büyük olan yer. Yıldız ve kara delikte çap az büyüdüğü için kütle de sayılır; kara delik, kara delik olmayan her şeyi yutar
@@ -1222,7 +1208,7 @@ function step(dt){
   // oyuncu
   if(player.alive){
     if(player.shield>0){ player.shield-=dt;
-      if(player.shield<=0){ if(shieldTouch) player.shield=.4; /* bir gezegenin içindeyken kalkan bitmez */ else toast('Koruma kalktı', '#ffb37a'); } }
+      if(player.shield<=0){ if(shieldTouch) player.shield=.4; /* bir gezegenin içindeyken kalkan bitmez */ else toast(TX('shieldOff'), '#ffb37a'); } }
     steer = (keyL||keyR) ? ((keyR?1:0)-(keyL?1:0)) : joyId!==null ? pointerSteer : mouseSteer();
     if(keyL||keyR||joyId!==null) aimValid=false;
     player.a -= steer*2.3*dt;
@@ -1297,7 +1283,7 @@ function step(dt){
           for(let q=0;q<5;q++){ const an=Math.atan2(dz,dx)+rand(-1.2,1.2), sp=14+er*3+rand(0,6);
             dropDebris(e.pos.x+Math.cos(an)*er*1.2, e.pos.z+Math.sin(an)*er*1.2, Math.max(1,loss*.85/5), Math.cos(an)*sp, Math.sin(an)*sp, .8, true); }
           fxOn(e, -dx/(d+.001), -dz/(d+.001), er*.6); e.hitI=1; e.mat.uniforms.uHitDir.value.set(-dx/(d+.001),0,-dz/(d+.001));
-          if(e.isPlayer){ toast('Çarpışma! −'+Math.max(1,Math.floor(loss))+' kütle', '#ff8a6a'); blip(150,.3,.1,.5); shake=1; buzz(90); } }
+          if(e.isPlayer){ toast(TX('crash',N(Math.max(1,loss))), '#ff8a6a'); blip(150,.3,.1,.5); shake=1; buzz(90); } }
       }
     }
   }
@@ -1344,16 +1330,16 @@ function step(dt){
     const full=radiusOf(e.mass);
     if(e.leaving || e.away){ e.r-=e.r*Math.min(1,dt*3); if(e.r<full*.06){ e.away=false; if(e.rival){ e.alive=false; e.group.visible=false; e.respawn=3; } else respawnBot(e); continue; } }
     else e.r+=(full-e.r)*Math.min(1,dt*5);
-    if(applyType(e) && e.isPlayer){ evoT=1.8; abilCd=0; abilT=0; /* yeni aşama, yeni güç hazır */ shockwave(e.pos.x,e.pos.z,e.r*1.5); toast('EVRİM: '+STAGES[e.type].name+' ('+VARS[e.type][e.vari].n+')', '#9fe8ff'); blip(330,.5,.08); setTimeout(()=>blip(495,.5,.07),120); }
+    if(applyType(e) && e.isPlayer){ evoT=1.8; abilCd=0; abilT=0; /* yeni aşama, yeni güç hazır */ shockwave(e.pos.x,e.pos.z,e.r*1.5); toast(TX('evo',STAGES[e.type].name,VARS[e.type][e.vari].n), '#9fe8ff'); blip(330,.5,.08); setTimeout(()=>blip(495,.5,.07),120); }
     e.flash=Math.max(0,e.flash-dt*1.2); if(e.hitCd>0) e.hitCd-=dt;
   }
   if(player.alive && state==='play'){
-    if(mode==='zaman' && playTime>=180){ killer=''; gameOver('SÜRE DOLDU', 'Üç dakika bitti.'); blip(262,.5,.08); }
-    if(rivalShare && !rivalShare.beaten && rivalShare.m===mode && score()>rivalShare.s){ rivalShare.beaten=true; toast(rivalShare.n+' geride kaldı!', '#7dff9a'); blip(523,.3,.08); } }
+    if(mode==='zaman' && playTime>=180){ killer=''; gameOver(TX('dead3'), TX('by3')); blip(262,.5,.08); }
+    if(rivalShare && !rivalShare.beaten && rivalShare.m===mode && score()>rivalShare.s){ rivalShare.beaten=true; toast(TX('beaten',rivalShare.n), '#7dff9a'); blip(523,.3,.08); } }
   if(player.alive){ best=Math.max(best,player.mass);
     if(!bossOn && (mode==='klasik'||mode==='gunluk') && player.mass>=GOAL && spawn(boss, player.mass*1.6, false)){ bossOn=true; // son düşman
-      toast('SON DÜŞMAN: Büyük Yutucu uyandı!', '#ff6a6a'); boom(1); shake=1; buzz([120,80,120]);
-      showHint('<b>Büyük Yutucu</b> seni kovalıyor. Onu yutmak için kütlen onunkinin <b>1,5 katı</b> olmalı. O zamana kadar kaç ve beslen.', 10000); } }
+      toast(TX('bossUp'), '#ff6a6a'); boom(1); shake=1; buzz([120,80,120]);
+      showHint(TX('bossHint'), 10000); } }
 }
 
 // ---------- çizim ----------
@@ -1397,7 +1383,7 @@ function updateScene(dt, t){
   const fx=Math.sin(camYaw), fz=Math.cos(camYaw);
   if(evoT>0) evoT-=dt;
   { let pr=0; if(state==='play' && player.alive) for(const b of titans){ if(!b.alive) continue; const k=1-(dP(b)-b.r)/(b.r*2.2+player.r*6);
-      if(k>.25 && !b.warned){ b.warned=true; toast('KAÇ! '+b.name+' seni çekiyor', '#ff5a5a'); buzz([90,50,90]); boom(.6); } else if(k<=0) b.warned=false;
+      if(k>.25 && !b.warned){ b.warned=true; toast(TX('run',b.name), '#ff5a5a'); buzz([90,50,90]); boom(.6); } else if(k<=0) b.warned=false;
       if(k>pr) pr=k; }
     pr=Math.max(0,Math.min(1,pr)); if(Math.abs(pr-dread)>.015){ dread=pr; $('vig').style.opacity=(Math.min(1,pr*1.3)*.85).toFixed(2); }
     if(pr>.6) shake=Math.max(shake, (pr-.6)*.5); }
@@ -1471,21 +1457,21 @@ function updateHud(dt){
   const live=state==='play';
   $('stats').style.display = live?'block':'none';
   if(live){ const A=ABIL[player.type<0?0:player.type];
-    $('abilInfo').textContent = !A ? 'Güç: Kızıl Gezegen\'de açılır' : abilT>0 ? A.n+' etkin' : abilCd>0 ? A.n+': '+Math.ceil(abilCd)+' sn' : A.n+' hazır'+(isTouch?'':' (Q)'); abilBtn.classList.toggle('cd', !A || abilCd>0);
-    let pu=''; for(const k in puT) if(puT[k]>0) pu+=PU[k][0]+' '+Math.ceil(puT[k])+'   '; if(player.guard>0) pu+='KALKAN '+Math.ceil(player.guard); $('puInfo').textContent=pu;
-    $('mission').textContent = mis ? 'Görev: '+mis.text+' ('+Math.min(mis.n,Math.floor(mis.p))+'/'+mis.n+')' : '';
-    $('combo').textContent = comboN>=2 ? 'KOMBO x'+comboN : '';
+    $('abilInfo').textContent = !A ? TX('abNo') : abilT>0 ? TX('abOn',A.n) : abilCd>0 ? A.n+': '+Math.ceil(abilCd)+TX('sec') : TX('abOk',A.n)+(isTouch?'':' (Q)'); abilBtn.classList.toggle('cd', !A || abilCd>0);
+    let pu=''; for(const k in puT) if(puT[k]>0) pu+=PU[k][0]+' '+Math.ceil(puT[k])+'   '; if(player.guard>0) pu+=TX('p_grd')+' '+Math.ceil(player.guard); $('puInfo').textContent=pu;
+    $('mission').textContent = mis ? TX('mission')+mis.text+' ('+Math.min(mis.n,Math.floor(mis.p))+'/'+mis.n+')' : '';
+    $('combo').textContent = comboN>=2 ? TX('combo')+comboN : '';
     $('timer').textContent = mode==='zaman' ? fmtT(Math.max(0,180-playTime)) : mode==='hayatta' ? fmtT(playTime) : '';
     // yakındaki devin uğultusu
     if(rumbleG){ let v=0; for(const e of ents){ if(e.isPlayer || !e.alive || e.r<player.r*3.3) continue; v=Math.max(v, 1-(dP(e)-e.r)/(e.r*2)); }
       rumbleG.gain.setTargetAtTime(Math.max(0,Math.min(1,v))*.16, actx.currentTime, .3); } }
   else { $('combo').textContent=''; $('timer').textContent=''; if(rumbleG) rumbleG.gain.setTargetAtTime(0, actx.currentTime, .2); }
-  if(live){ const s=player.type<0?0:player.type; $('stage').textContent=STAGES[s].name+' · '+VARS[s][player.vari||0].n; $('mass').textContent='Kütle: '+fmtM(player.mass)+(s>=2 && player.mass>STAGES[s].min ? '  (erime −'+(player.mass*decayRate(s)).toFixed(player.mass<2000?1:0)+'/sn)' : '');
-    { const cd=player.dashCd>0; $('dashInfo').textContent = player.mass<20 ? 'Atılma: 20 kütle gerekir' : cd ? 'Atılma: '+player.dashCd.toFixed(1)+' sn' : 'Atılma hazır'; dashBtn.classList.toggle('cd', cd||player.mass<20); }
-    const nx=STAGES[s+1]; if(nx){ $('barfill').style.width=Math.max(0,Math.min(100,(player.mass-STAGES[s].min)/(nx.min-STAGES[s].min)*100))+'%'; $('next').textContent='Sonraki: '+nx.name+' ('+nx.min.toLocaleString('tr')+')'; }
-    else if(!bossOn){ $('barfill').style.width=Math.max(0,Math.min(100,(player.mass-STAGES[s].min)/(GOAL-STAGES[s].min)*100))+'%'; $('next').textContent='Hedef: '+GOAL.toLocaleString('tr')+' kütle, sonra son düşman'; }
-    else if(!won){ const need=boss.mass*1.5; $('barfill').style.width=Math.max(0,Math.min(100,player.mass/need*100))+'%'; $('next').textContent='Büyük Yutucu\'yu yutmak için: '+Math.ceil(need).toLocaleString('tr')+' kütle'; }
-    else { $('barfill').style.width='100%'; $('next').textContent='Evrenin hâkimi'; }
+  if(live){ const s=player.type<0?0:player.type; $('stage').textContent=STAGES[s].name+' · '+VARS[s][player.vari||0].n; $('mass').textContent=TX('massL')+fmtM(player.mass)+(s>=2 && player.mass>STAGES[s].min ? TX('melt',(player.mass*decayRate(s)).toFixed(player.mass<2000?1:0)) : '');
+    { const cd=player.dashCd>0; $('dashInfo').textContent = player.mass<20 ? TX('dashNo') : cd ? TX('dashCd',player.dashCd.toFixed(1)) : TX('dashOk'); dashBtn.classList.toggle('cd', cd||player.mass<20); }
+    const nx=STAGES[s+1]; if(nx){ $('barfill').style.width=Math.max(0,Math.min(100,(player.mass-STAGES[s].min)/(nx.min-STAGES[s].min)*100))+'%'; $('next').textContent=TX('next',nx.name,N(nx.min)); }
+    else if(!bossOn){ $('barfill').style.width=Math.max(0,Math.min(100,(player.mass-STAGES[s].min)/(GOAL-STAGES[s].min)*100))+'%'; $('next').textContent=TX('goal',GOAL.toLocaleString(LANG)); }
+    else if(!won){ const need=boss.mass*1.5; $('barfill').style.width=Math.max(0,Math.min(100,player.mass/need*100))+'%'; $('next').textContent=TX('need',N(Math.ceil(need))); }
+    else { $('barfill').style.width='100%'; $('next').textContent=TX('ruler'); }
     if(tipI<TIPS.length && playTime>TIPS[tipI][0] && stats.games<=3){ showHint(TIPS[tipI][1], 7000); tipI++; } } // ilk oyunlarda ipuçları
   const list=ents.filter(e=>e.alive).sort((a,b)=>b.mass-a.mass);
   // sıralama: rakipler (uzakta olsalar da) ve çevrendeki herkes; yanında olanlar nokta ile işaretli
@@ -1495,7 +1481,7 @@ function updateHud(dt){
     else if(e.alive && !e.titan) race.push({ n:e.name, m:e.mass, near:true }); }
   race.sort((a,b)=>b.m-a.m);
   const row=(e,i)=>`<div class="${e.me?'me':''}"><span>${i+1}. ${e.n.replace(/[<>&]/g,'')}${e.near?' •':''}</span><span>${fmtM(e.m)}</span></div>`;
-  let html='<b>EVREN SIRALAMASI</b>'; race.slice(0,8).forEach((e,i)=>html+=row(e,i));
+  let html='<b>'+TX('board')+'</b>'; race.slice(0,8).forEach((e,i)=>html+=row(e,i));
   const mi=race.findIndex(e=>e.me); if(mi>=8) html+=row(race[mi],mi);
   $('board').innerHTML=html;
   // mini harita
