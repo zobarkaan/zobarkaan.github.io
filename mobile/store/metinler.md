@@ -30,7 +30,8 @@ Leviathan, Behemoth ve Golyat senin onlarca katı büyüklükte. Ekranın kenar�
 HER AŞAMADA YENİ GÜÇ
 Lav izi, manyetik kalkan, dondurma, fırtına, patlama dalgası ve büyük çekim. Her evrim oynayışını değiştirir.
 
-4 OYUN MODU
+5 OYUN MODU
+• Çevrimiçi: gerçek oyuncularla aynı evrende kapış
 • Klasik: büyü, rakipleri geç, son düşmanı yut
 • Zamana Karşı: 3 dakikada ne kadar büyüyebilirsin?
 • Hayatta Kalma: çevrendekilerin çoğu senden büyük, dayan
@@ -41,7 +42,7 @@ KEŞFEDECEK ÇOK ŞEY VAR
 • Göktaşı yağmurları, süpernovalar, solucan delikleri
 • Kombolar, görevler ve güçlendirmeler
 • Sınırsız, 3 boyutlu bir evren
-• İnternetsiz oynanır
+• Çevrimiçi mod dışında internetsiz oynanır
 • Türkçe, İngilizce, Rusça, Çince ve İspanyolca
 
 Tek parmakla yönet: ekrana bas, sola ya da sağa kaydır.
@@ -62,7 +63,7 @@ Büyü, evrimleş, kara delik ol
 ```
 **Tanıtım metni** (en çok 170)
 ```
-Göktaşı olarak başla, gezegenleri parçala, gökyüzünü kaplayan devlerden kaç ve kara deliğe dönüş. 8 aşama, 40 görünüm, 4 oyun modu. İnternetsiz oynanır.
+Göktaşı olarak başla, gezegenleri parçala, gökyüzünü kaplayan devlerden kaç ve kara deliğe dönüş. 8 aşama, 40 görünüm, 5 oyun modu. Online ve internetsiz.
 ```
 **Anahtar kelimeler** (en çok 100)
 ```
@@ -95,7 +96,8 @@ Leviathan, Behemoth and Goliath are dozens of times your size. If the edges of t
 A NEW POWER EVERY STAGE
 Lava trail, magnetic shield, freeze, storm, blast wave and great pull. Every evolution changes how you play.
 
-4 GAME MODES
+5 GAME MODES
+• Online: fight real players in one shared universe
 • Classic: grow, pass your rivals, devour the final enemy
 • Time Attack: how big can you get in 3 minutes?
 • Survival: most planets around you are bigger, hold on
@@ -106,7 +108,7 @@ PLENTY TO DISCOVER
 • Meteor showers, supernovas, wormholes
 • Combos, missions and power-ups
 • An endless 3D universe
-• Plays offline
+• Plays offline (except Online mode)
 • In English, Turkish, Russian, Simplified Chinese and Spanish
 
 Play with one finger: press the screen and slide left or right.
@@ -127,7 +129,7 @@ Grow, evolve, be a black hole
 ```
 **Promotional text** (max 170)
 ```
-Start as an asteroid, smash planets, run from giants that fill the sky and become a black hole. 8 stages, 40 looks, 4 game modes. Plays offline.
+Start as an asteroid, smash planets, run from giants that fill the sky and become a black hole. 8 stages, 40 looks, 5 game modes. Play online or offline.
 ```
 **Keywords** (max 100)
 ```
